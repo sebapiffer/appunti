@@ -274,3 +274,16 @@ input[type="number"] { min-height: 56px; }
 .tessera-titolo { font-weight: 600; color: var(--inchiostro); }
 .tessera .tenue { font-size: 13px; }
 .tessera.scelta { background: var(--accento-chiaro); box-shadow: none; color: var(--accento); }
+
+/* Messaggi */
+.messaggio { display: flex; align-items: center; gap: 14px; width: 100%; border: 0; text-align: left;
+  font: inherit; color: var(--inchiostro); }
+.messaggio > .icona { flex: none; width: 26px; height: 26px; color: var(--accento); }
+.messaggio .testo { display: flex; flex-direction: column; gap: 2px; }
+.messaggio small { font-size: 14px; }
+.messaggio.pronto { background: var(--accento-chiaro); color: var(--accento-testo); font-weight: 600;
+  cursor: pointer; min-height: 64px; }
+.testo-messaggio { font-family: var(--serif); font-size: 21px; line-height: 1.5; white-space: pre-line;
+  margin: 0; color: var(--inchiostro); }
+.lettera .testo-messaggio { font-size: 23px; max-width: 20em; }
+.messaggi .card { display: flex; flex-direction: column; gap: 10px; }

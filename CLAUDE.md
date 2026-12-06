@@ -106,7 +106,7 @@ Tutto lo stato è un unico oggetto JSON in `localStorage` (`archivio.js`, chiave
 iniziato}`, `voci {id, pacchetto, giorno, pagine, a?, ora, tipo: aggiunta|correzione}`,
 `giorni {pacchetto, giorno, traguardo, settimana, chiuso, nota}`, `settimane {pacchetto,
 settimana, inizio, ritmo}` (`inizio` = giorno in cui è stato fissato il ritmo),
-`messaggiStato {id, sbloccato, letto}`, `impostazioni {nascondiNumeri, ultimoPasso}`.
+`messaggiStato {id, messaggio, letto}`, `impostazioni {nascondiNumeri, ultimoPasso}`.
 - Logica in `site/js/stato.js`: funzioni pure su questo oggetto (preparaGiorno,
   aggiungiPagine, correggiPagina, chiudiGiorno, vista).
 - Se in futuro il formato cambia, adattare in silenzio i dati vecchi al caricamento
@@ -126,9 +126,19 @@ finisce nessun esame. Formato (lo stesso di `tools/titoli-pdf.mjs --json`):
 progressi (pagina limitata ai nuovi bordi); il traguardo di oggi resta, il nuovo vale da domani.
 
 ## Messaggi
-Sorgente in `privato/messaggi.json`: `{id, pacchetto, quando, testo}` con `quando` =
-`{tipo:"capitolo", indice}` | `{tipo:"percentuale", valore}` | `{tipo:"vigilia"}` | `{tipo:"inizio"}`.
-In home solo il prossimo messaggio; il testo "si apre quando…" lo genera l'app.
+Sorgente in `privato/messaggi.json` (esempio da copiare: `tools/messaggi-esempio.json`):
+`[{quando, esame?, testo}]` con `quando` = `inizio` | `metà` | `fine` | `vigilia` | `capitolo N` |
+`N%` | `AAAA-MM-GG`. `esame` facoltativo, confrontato col nome in forma compatta (gli id degli
+esami nascono sul telefono). `\n` nel testo va a capo.
+- Aggiungere messaggi: modifica del file → `node tools/pubblica.mjs` (controlla e cifra) → push;
+  arrivano alla prossima apertura con rete.
+- Logica pura in `site/js/messaggi.js`: `prepara` (id = impronta di quando+esame+testo, o `id`
+  esplicito), `messaggiPerVista` → `{daLeggere, prossimo}`; senza `esame` un messaggio vale una
+  volta **per esame**, quelli con una data una volta sola. Il prossimo = primo chiuso nell'ordine del file.
+- `ui/messaggi.js`: card in home ("C'è un messaggio per te" → `#messaggio`, che lo segna letto;
+  oppure "Un messaggio ti aspetta" + "si apre quando…", senza numeri con l'occhio chiuso);
+  `#messaggi` per rileggere, dal bottone in Impostazioni (solo se ce n'è almeno uno letto).
+- Stato in `messaggiStato [{id: messaggio@esame | messaggio, messaggio, letto}]`.
 
 ## Parola segreta e cifratura
 - Il repo è pubblico: **nulla di personale in chiaro**. Gli esami stanno solo sul telefono;
@@ -174,7 +184,7 @@ tools/ privato/ (gitignored) test/ tests.md
 ## Fasi
 0. CLAUDE.md + scheletro · 1. script titoli PDF · 2. nucleo logico (giorno, ritmo, pacchetti)
 · 3. home + selettore + fine giornata · ~~4. persistenza e backup~~ (tolta: demo semplice) · 5. PWA e pubblicazione
-· 6. esami dall'app + parola segreta (fatti), messaggi (da fare) · 7. rifiniture (icona compresa).
+· 6. esami dall'app + parola segreta + messaggi (fatti) · 7. rifiniture (icona compresa).
 Appunti reali, PDF e parola segreta stanno solo in `privato/` (o sul telefono).
 La logica dei titoli vive in `site/js/titoli.js` e `site/js/pdf.js`; `tools/` li riusa.
 Prove a mano: `?esempio` al primo avvio carica un esame finto.

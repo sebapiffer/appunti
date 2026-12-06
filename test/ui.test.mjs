@@ -34,7 +34,7 @@ function finta(giorno = '2026-12-07') {
   aggiungiPacchetto(dati, pacchettoEsempio(giorno));
   attivaPacchetto(dati, 'esempio', adesso);
   preparaGiorno(dati, adesso);
-  const app = { dati, andato: null,
+  const app = { dati, andato: null, messaggi: [],
     vista: () => vista(dati, adesso),
     vai(n) { this.andato = n; },
     cambia(fn) { fn(dati, adesso); },
@@ -136,4 +136,19 @@ test('accoglienza: quattro passi, poi il nuovo esame', async () => {
   b.trova('Iniziamo').clic();
   assert.equal(app.dati.impostazioni.benvenuta, true);
   assert.equal(app.andato, 'nuovo-esame');
+});
+
+test('messaggi: card in home, lettura, rilettura', async () => {
+  const { default: messaggio, rileggi } = await import('../site/js/ui/messaggi.js');
+  const { prepara } = await import('../site/js/messaggi.js');
+  const app = finta();
+  app.messaggi = prepara([{ quando: 'inizio', testo: 'Ciao amore' }, { quando: 'fine', testo: 'Bravissima' }]);
+  assert.ok(home(app).trova('messaggio per te'));
+  assert.equal(impostazioni(app).trova('Messaggi'), undefined);
+  assert.match(testo(messaggio(app)), /Ciao amore/);
+  const t = testo(home(app));
+  assert.match(t, /Un messaggio ti aspetta/);
+  assert.match(t, /si apre a programma finito/);
+  assert.ok(impostazioni(app).trova('Messaggi'));
+  assert.match(testo(rileggi(app)), /Ciao amore/);
 });

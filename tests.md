@@ -48,3 +48,11 @@ Indirizzo: `https://sebapiffer.github.io/appunti/` (iPhone, Safari) e browser su
 - [ ] Nuovo esame a passi: le tessere .md/PDF diventano rosa col nome del file; Avanti si attiva solo quando serve; la freccia torna al passo prima senza perdere i dati
 - [ ] Ripasso: − / + (anche tenendo premuto); "Leggi i capitoli" → elenco con pagine modificabili → Fatto
 - [ ] Nessuna schermata ha testi di spiegazione superflui
+
+## Messaggi
+- [ ] `cp tools/messaggi-esempio.json privato/messaggi.json`, testi tuoi, `node tools/pubblica.mjs`, push
+- [ ] All'apertura con rete compare "C'è un messaggio per te"; toccandola si apre la lettera, "Grazie" torna alla home
+- [ ] Dopo la lettura la card dice "Un messaggio ti aspetta" con "si apre quando finisci «…»" (o simile)
+- [ ] Con l'occhio chiuso nessuna percentuale nel "si apre…"
+- [ ] Impostazioni → Messaggi: si rileggono quelli già aperti, con la data
+- [ ] Senza rete (modalità aereo) i messaggi già scaricati restano

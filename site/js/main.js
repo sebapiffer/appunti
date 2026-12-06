@@ -12,9 +12,12 @@ import esami from './ui/esami.js';
 import nuovoEsame from './ui/nuovo-esame.js';
 import blocco from './ui/blocco.js';
 import benvenuta, { installa } from './ui/benvenuta.js';
+import messaggio, { rileggi } from './ui/messaggi.js';
+import { prepara } from './messaggi.js';
 
 const SCHERMATE = {
   '': home, aggiungi: selettore, fine: fineGiornata, impostazioni, esami, 'nuovo-esame': nuovoEsame, benvenuta,
+  messaggio, messaggi: rileggi,
 };
 const radice = document.getElementById('app');
 const parametri = new URLSearchParams(location.search);
@@ -48,6 +51,7 @@ const suIos = /iPhone|iPad|iPod/.test(navigator.userAgent)
 const app = {
   dati: null,
   segreti: null, // contenuto cifrato del sito (messaggi), dopo la parola segreta
+  messaggi: [],
   suggerisciHome: suIos && !installata,
   ultimoProgresso: null,
   giornoMostrato: null,
@@ -130,6 +134,8 @@ async function avvia() {
       }));
     });
   }
+
+  app.messaggi = prepara(app.segreti?.messaggi);
 
   // Prima volta: accoglienza, poi il primo esame.
   if (!app.dati.impostazioni.benvenuta && app.dati.pacchetti.length === 0) {

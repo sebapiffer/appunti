@@ -1,0 +1,9 @@
+[
+  { "quando": "inizio", "testo": "Primo giorno di studio. Un passo alla volta ♡" },
+  { "quando": "capitolo 3", "testo": "Tre capitoli fatti!" },
+  { "quando": "metà", "testo": "Sei a metà strada." },
+  { "quando": "75%", "esame": "Diritto privato I", "testo": "Solo per questo esame, ai tre quarti." },
+  { "quando": "fine", "testo": "Programma finito. Sono fiero di te." },
+  { "quando": "vigilia", "testo": "Domani andrà benissimo.\nStasera riposati." },
+  { "quando": "2027-02-14", "testo": "Un messaggio per una data precisa." }
+]

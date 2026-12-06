@@ -16,6 +16,7 @@ const FILE = [
   'js/esempio.js',
   'js/giorno.js',
   'js/main.js',
+  'js/messaggi.js',
   'js/pacchetti.js',
   'js/pdf.js',
   'js/ritmo.js',
@@ -28,6 +29,7 @@ const FILE = [
   'js/ui/fine-giornata.js',
   'js/ui/home.js',
   'js/ui/impostazioni.js',
+  'js/ui/messaggi.js',
   'js/ui/nuovo-esame.js',
   'js/ui/selettore.js',
 ];
