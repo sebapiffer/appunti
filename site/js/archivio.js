@@ -1,6 +1,4 @@
-// Salvataggio dello stato. PROVVISORIO (fase 3): localStorage con dati di prova.
-// Nella fase 4 diventa IndexedDB (db.js) con schema versionato e backup,
-// mantenendo la stessa interfaccia carica()/salva().
+// Salvataggio dello stato: un unico oggetto JSON in localStorage. Volutamente semplice.
 
 const CHIAVE = 'appunti:prova';
 

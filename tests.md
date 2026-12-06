@@ -20,4 +20,4 @@ Indirizzo: `https://sebapiffer.github.io/appunti/` (iPhone, Safari) e browser su
 - [ ] `?oggi=` negli ultimi 7 giorni prima dell'esame: card "Settimana di ripasso"
 - [ ] Dark mode del telefono: colori caldi leggibili, nessun bianco abbagliante
 - [ ] Riduci movimento (Accessibilità): niente animazioni
-- [ ] Ricarica della pagina: i dati restano (salvataggio provvisorio in localStorage)
+- [ ] Ricarica della pagina e riapertura dell'app: i dati restano

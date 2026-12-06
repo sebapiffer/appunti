@@ -33,7 +33,7 @@ export default function impostazioni(app) {
 
   sezioni.push(h('section', { class: 'card voce' },
     h('h2', { class: 'etichetta' }, 'Dati di prova'),
-    h('p', { class: 'tenue' }, 'Questa versione usa un esame d\'esempio. Il backup arriverà con la versione definitiva.'),
+    h('p', { class: 'tenue' }, 'Questa versione usa un esame d\'esempio.'),
     h('button', { class: 'bottone secondario', onclick: () => {
       if (confirm('Ricominciare da capo con i dati di prova?')) app.ricomincia();
     } }, 'Ricomincia da capo')));

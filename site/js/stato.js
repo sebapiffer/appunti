@@ -1,5 +1,5 @@
-// Stato dell'app e azioni: funzioni pure su un oggetto `dati` che rispecchia gli store
-// di IndexedDB (vedi CLAUDE.md, "Dati in IndexedDB"). Nessun DOM, nessuno storage.
+// Stato dell'app e azioni: funzioni pure sull'oggetto `dati` (vedi CLAUDE.md, "Dati").
+// Nessun DOM, nessuno storage.
 import { chiaveGiorno, lunedi, differenzaGiorni, giorniDellaSettimana } from './giorno.js';
 import { fineStudio, ritmoSettimana, traguardoGiorno, pill } from './ritmo.js';
 import { posizione, progresso, capitoliCompletati, percorso } from './pacchetti.js';
@@ -8,7 +8,7 @@ export const SCHEMA = 1;
 
 export function nuovoStato(ora) {
   return {
-    meta: { schema: SCHEMA, creato: ora.toISOString(), ultimoBackup: null },
+    meta: { schema: SCHEMA, creato: ora.toISOString() },
     pacchetti: [], voci: [], giorni: [], settimane: [], messaggiStato: [],
     impostazioni: { nascondiNumeri: false, ultimoPasso: 5 },
   };

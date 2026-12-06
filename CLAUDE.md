@@ -38,7 +38,7 @@ Lingua: tutto in italiano (UI, codice di dominio, commenti, messaggi di commit).
   senza, testo neutro sul fatto ("Oggi hai letto 8 pagine."). Campo facoltativo
   "Cosa hai capito oggi?", calendario della settimana, "Chiudi per oggi".
 - **Messaggi**: messaggi dell'autore sbloccati a traguardi.
-- **Impostazioni** (discrete): correzione della pagina attuale, export/import backup.
+- **Impostazioni** (discrete): correzione della pagina attuale.
 
 ## Decisioni di dominio
 - Un PDF per esame; le pagine sono le **pagine del PDF** (1-based).
@@ -73,27 +73,24 @@ Lingua: tutto in italiano (UI, codice di dominio, commenti, messaggi di commit).
 - Prove a mano su altri giorni: parametro `?oggi=AAAA-MM-GG` (gestito in `main.js`).
 - Pubblicazione: `.github/workflows/pages.yml` esegue `node --test` e pubblica `site/`
   (impostazione Pages: Source = GitHub Actions). Indirizzo: https://sebapiffer.github.io/appunti/
-- PWA installabile, offline, `navigator.storage.persist()`. `sw.js` nella radice di `site/`,
+- PWA installabile, offline. `sw.js` nella radice di `site/`,
   precache versionato (VERSION e lista asset aggiornati da `tools/pubblica.mjs`), dati network-first.
 - Nessuna richiesta verso terzi.
 - iOS: lo storage di Safari e quello della web app installata sono separati → in Safari
   mostrare solo le istruzioni per "Aggiungi alla schermata Home".
 
-## Dati in IndexedDB (`studio`, schema versionato)
-Store: `meta {schema, creato, ultimoBackup}`, `chiave` (CryptoKey), `pacchetti
-{id, versione, dati, stato: in_arrivo|attivo|concluso, iniziato}`, `voci {id, pacchetto,
-giorno, pagine, ora, tipo: aggiunta|correzione}`, `giorni {pacchetto, giorno, traguardo,
-settimana, chiuso, nota}`, `settimane {pacchetto, settimana, inizio, ritmo}` (`inizio` = giorno in cui è stato fissato il ritmo),
+## Dati (semplici: è una demo)
+**Niente backup, export/import, IndexedDB né migrazioni**: lei non deve gestire nulla.
+Tutto lo stato è un unico oggetto JSON in `localStorage` (`archivio.js`, chiave `appunti:prova`):
+`meta {schema, creato}`, `pacchetti {id, versione, dati, stato: in_arrivo|attivo|concluso,
+iniziato}`, `voci {id, pacchetto, giorno, pagine, a?, ora, tipo: aggiunta|correzione}`,
+`giorni {pacchetto, giorno, traguardo, settimana, chiuso, nota}`, `settimane {pacchetto,
+settimana, inizio, ritmo}` (`inizio` = giorno in cui è stato fissato il ritmo),
 `messaggiStato {id, sbloccato, letto}`, `impostazioni {nascondiNumeri, ultimoPasso}`.
-- Logica dell'app in `site/js/stato.js`: funzioni pure su un oggetto `dati` con gli stessi
-  store (preparaGiorno, aggiungiPagine, correggiPagina, chiudiGiorno, vista).
-  Fino alla fase 4 il salvataggio è provvisorio (`archivio.js`, localStorage, dati di prova).
-- Migrazioni numerate in `db.js`, testate in Node.
-- **Backup JSON fin dalla prima versione**: `{app, schema, esportato, dati}` (tutti gli store
-  tranne la chiave); export via `navigator.share` con File (fallback download), import con
-  migrazione e conferma "sostituisci". Serve per il passaggio Pages ↔ tailnet.
-- **Compatibilità**: una volta in uso, backup e dati vecchi devono continuare ad aprirsi;
-  ogni modifica di schema/formato va segnalata e accompagnata da migrazione.
+- Logica in `site/js/stato.js`: funzioni pure su questo oggetto (preparaGiorno,
+  aggiungiPagine, correggiPagina, chiudiGiorno, vista).
+- Se in futuro il formato cambia, adattare in silenzio i dati vecchi al caricamento
+  (niente perdita dei progressi), senza costruirci sopra un sistema.
 
 ## Pacchetti esame
 Sorgenti in chiaro in `privato/pacchetti/<id>.json` (mai nel repo):
@@ -117,8 +114,8 @@ In home solo il prossimo messaggio; il testo "si apre quando…" lo genera l'app
 - `tools/pubblica.mjs` legge `privato/segreto.txt`, deriva la chiave con PBKDF2-SHA256
   (salt casuale, ~600k iterazioni) e cifra con AES-GCM un unico bundle
   `{pacchetti, messaggi, controllo:"ok"}` → `site/data/dati.json` `{formato, salt, iter, iv, ct}`.
-- L'app chiede la parola **una volta per installazione**, salva la CryptoKey non estraibile
-  in IndexedDB; errore → messaggio gentile. `site/js/cripto.js` usa WebCrypto, stesso codice in Node.
+- L'app chiede la parola **una volta per installazione** e ricorda la chiave nello stesso
+  `localStorage` (soluzione semplice, da demo); errore → messaggio gentile. `site/js/cripto.js` usa WebCrypto, stesso codice in Node.
 
 ## Strumenti (`tools/`, solo in locale, mai serviti)
 - `tools/package.json`: unica dipendenza `pdfjs-dist` (solo per gli script).
@@ -144,14 +141,14 @@ tools/ privato/ (gitignored) test/ tests.md
 
 ## Test e verifica
 - `npm test` / `node --test "test/*.test.mjs"` (dalla radice; `package.json` con `"type": "module"`) per tutto il codice puro (ritmo, giorni, pacchetti, messaggi, cripto,
-  migrazioni, lessico vietato, assenza di URL assoluti/terze parti in `site/`).
+  lessico vietato, assenza di URL assoluti/terze parti in `site/`).
 - Test di fumo delle schermate in Node con un DOM finto minimo (`test/ui.test.mjs`).
 - Nel container non c'è display: le prove UI sono manuali (iPhone e browser sul PC Fedora) e stanno in
   `tests.md` come checklist; i difetti si annotano con righe `>` sotto la voce.
 
 ## Fasi
 0. CLAUDE.md + scheletro · 1. script titoli PDF · 2. nucleo logico (giorno, ritmo, pacchetti)
-· 3. home + selettore + fine giornata · 4. persistenza e backup · 5. PWA e pubblicazione
+· 3. home + selettore + fine giornata · ~~4. persistenza e backup~~ (tolta: demo semplice) · 5. PWA e pubblicazione
 (su Pages, fino alla 6, **solo dati finti**: niente di reale in chiaro sul repo pubblico)
 · 6. parola segreta + messaggi · 7. rifiniture (icona compresa).
 Gli appunti reali e i PDF stanno solo in `privato/`.
