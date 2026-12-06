@@ -129,6 +129,11 @@ In home solo il prossimo messaggio; il testo "si apre quando…" lo genera l'app
   sulla lunghezza del testo MD tra i titoli trovati. Stampa una tabella con il metodo e ⚠ su
   stime e anomalie. Gli appunti Obsidian hanno titoli in HTML (`<font>`, `<u>`), callout
   `> [!tip]`, righe `*Capitolo N*`, separatori `***`.
+- File: `titoli.mjs` (logica pura), `pdf.mjs` (lettura con pdfjs), `titoli-pdf.mjs` (comando),
+  `pdf-prova.mjs` (genera PDF minimali per i test). Test: `cd tools && npm test`
+  (servono `npm install` e pdfjs; i test della radice girano solo su `test/`).
+  Confronto in forma compatta (solo lettere e cifre): regge sillabazione e punteggiatura;
+  tra più occorrenze preferisce quella a inizio riga.
 - `pubblica.mjs`: cifra il bundle e aggiorna VERSION/asset di `sw.js`.
 
 ## Struttura
@@ -138,7 +143,7 @@ tools/ privato/ (gitignored) test/ tests.md
 ```
 
 ## Test e verifica
-- `node --test` (dalla radice; `package.json` con `"type": "module"`) per tutto il codice puro (ritmo, giorni, pacchetti, messaggi, cripto,
+- `npm test` / `node --test "test/*.test.mjs"` (dalla radice; `package.json` con `"type": "module"`) per tutto il codice puro (ritmo, giorni, pacchetti, messaggi, cripto,
   migrazioni, lessico vietato, assenza di URL assoluti/terze parti in `site/`).
 - Test di fumo delle schermate in Node con un DOM finto minimo (`test/ui.test.mjs`).
 - Nel container non c'è display: le prove UI sono manuali (iPhone e browser sul PC Fedora) e stanno in

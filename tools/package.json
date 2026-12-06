@@ -1,0 +1,11 @@
+{
+  "private": true,
+  "type": "module",
+  "description": "Strumenti locali di appunti (mai pubblicati).",
+  "scripts": {
+    "test": "node --test \"*.test.mjs\""
+  },
+  "dependencies": {
+    "pdfjs-dist": "^5.6.205"
+  }
+}
