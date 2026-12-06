@@ -207,3 +207,31 @@ textarea:focus, input:focus { outline: 2px solid var(--salvia); outline-offset: 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* Moduli */
+input[type="text"], input[type="date"], input[type="password"] {
+  font: inherit; color: inherit; background: var(--carta); border: 1.5px solid var(--linea);
+  border-radius: 16px; padding: 14px 16px; width: 100%; min-height: 56px;
+  -webkit-appearance: none; appearance: none;
+}
+input[type="number"] { min-height: 56px; }
+.nascosto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.scelta { display: flex; align-items: center; justify-content: center; }
+[hidden] { display: none !important; }
+
+/* Esami */
+.nome-esame { font-size: 22px; }
+.riga-bottoni { display: flex; gap: 10px; }
+.riga-bottoni .bottone { flex: 1; }
+.modifica { padding-top: 8px; border-top: 1px solid var(--linea); margin-top: 4px; }
+.bottone.leggero { background: transparent; color: var(--tenue); font-weight: 500; }
+
+.elenco-capitoli { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.elenco-capitoli li { display: flex; align-items: center; gap: 12px; }
+.elenco-capitoli .testo { flex: 1; display: flex; flex-direction: column; }
+.elenco-capitoli small { font-size: 13px; }
+.elenco-capitoli input { width: 92px; flex: none; text-align: center; padding: 10px; }
+
+/* Parola segreta */
+.blocco { padding-top: 12vh; }
+.blocco form { display: flex; flex-direction: column; gap: 12px; }

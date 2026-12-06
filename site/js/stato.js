@@ -29,6 +29,41 @@ export function attivaPacchetto(dati, id, ora) {
   p.iniziato ??= chiaveGiorno(ora);
 }
 
+/**
+ * Nuovo esame aggiunto dall'app: diventa quello in corso se non ce n'è un altro.
+ */
+export function nuovoEsame(dati, contenuto, ora) {
+  aggiungiPacchetto(dati, contenuto);
+  if (!pacchettoAttivo(dati)) attivaPacchetto(dati, contenuto.id, ora);
+}
+
+/** Cambia nome, data d'esame o giorni di ripasso. Il traguardo di oggi resta com'è. */
+export function modificaEsame(dati, id, { nome, esame, ripassoGiorni }) {
+  const p = dati.pacchetti.find((x) => x.id === id);
+  if (nome != null) p.dati.nome = nome;
+  if (esame != null) p.dati.esame = esame;
+  if (ripassoGiorni != null) p.dati.ripassoGiorni = ripassoGiorni;
+  p.versione = p.dati.versione = (p.dati.versione ?? 1) + 1;
+  // Un esame concluso a cui si sposta la data in avanti torna disponibile.
+  if (p.stato === 'concluso' && esame) p.stato = 'in_arrivo';
+}
+
+export function eliminaEsame(dati, id) {
+  dati.pacchetti = dati.pacchetti.filter((p) => p.id !== id);
+  for (const store of ['voci', 'giorni', 'settimane']) {
+    dati[store] = dati[store].filter((x) => x.pacchetto !== id);
+  }
+}
+
+/** Identificativo stabile per un nuovo esame, dal nome. */
+export function idEsame(dati, nome) {
+  const base = nome.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'esame';
+  let id = base;
+  for (let n = 2; dati.pacchetti.some((p) => p.id === id); n++) id = `${base}-${n}`;
+  return id;
+}
+
 /** Pacchetti ancora da iniziare, esame più vicino prima. */
 export function prossimi(dati, oggi) {
   return dati.pacchetti

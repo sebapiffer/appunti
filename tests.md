@@ -28,3 +28,14 @@ Indirizzo: `https://sebapiffer.github.io/appunti/` (iPhone, Safari) e browser su
 - [ ] Dall'icona: il suggerimento non compare; i dati partono da zero (normale: sono separati da Safari)
 - [ ] Modalità aereo, poi riapertura dall'icona: l'app si apre e funziona
 - [ ] Dopo un push con una modifica visibile: con rete, la modifica compare alla riapertura
+
+## Fase 6 — esami dall'app e parola segreta
+- [ ] Primo avvio dall'icona: chiede la parola; scritta con la maiuscola iniziale funziona lo stesso; una parola sbagliata dà un messaggio gentile
+- [ ] Riapertura: la parola non viene più chiesta
+- [ ] Home vuota: "Per cominciare, aggiungi il tuo esame" → Aggiungi un esame
+- [ ] Nuovo esame su iPhone: si possono scegliere il .md e il PDF da File; il nome si compila dal file
+- [ ] "Leggi i capitoli": anteprima con i capitoli e le pagine giuste rispetto al PDF stampato
+- [ ] Correzione di una pagina nell'anteprima, poi "Salva l'esame": la home mostra l'esame
+- [ ] Senza PDF: chiede il numero di pagine e stima
+- [ ] Esami: modifica della data e dei giorni di ripasso; aggiunta di un secondo esame ("Più avanti"), "Inizia adesso", eliminazione
+- [ ] Modalità aereo: l'app si apre (la parola non viene richiesta)

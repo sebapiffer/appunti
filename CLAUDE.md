@@ -38,7 +38,14 @@ Lingua: tutto in italiano (UI, codice di dominio, commenti, messaggi di commit).
   senza, testo neutro sul fatto ("Oggi hai letto 8 pagine."). Campo facoltativo
   "Cosa hai capito oggi?", calendario della settimana, "Chiudi per oggi".
 - **Messaggi**: messaggi dell'autore sbloccati a traguardi.
-- **Impostazioni** (discrete): correzione della pagina attuale.
+- **Impostazioni** (discrete): correzione della pagina attuale, link a Esami.
+- **Esami** (`#esami`): elenco (in corso / più avanti / concluso); modifica di nome, data e
+  **giorni di ripasso (per esame)**; "Inizia adesso"; elimina (con conferma).
+- **Nuovo esame** (`#nuovo-esame`): lei sceglie il `.md` e il PDF dal telefono, nome, data,
+  giorni di ripasso; l'app trova le pagine dei capitoli (stessa logica dello script, pdfjs
+  da `site/vendor/pdfjs/`, caricato solo qui) e mostra un'anteprima con le pagine modificabili.
+  Senza PDF chiede il numero di pagine e stima. Il primo esame diventa quello in corso.
+- **Parola segreta** (`ui/blocco.js`): al primo avvio, prima di tutto il resto.
 
 ## Decisioni di dominio
 - Un PDF per esame; le pagine sono le **pagine del PDF** (1-based).
@@ -96,7 +103,8 @@ settimana, inizio, ritmo}` (`inizio` = giorno in cui è stato fissato il ritmo),
   (niente perdita dei progressi), senza costruirci sopra un sistema.
 
 ## Pacchetti esame
-Sorgenti in chiaro in `privato/pacchetti/<id>.json` (mai nel repo):
+Creati **dall'app** (schermata Nuovo esame) e salvati solo sul telefono: nel repo non
+finisce nessun esame. Formato (lo stesso di `tools/titoli-pdf.mjs --json`):
 ```json
 { "formato": 1, "id": "privato-2", "versione": 3,
   "nome": "Diritto privato II", "esame": "2027-02-10",
@@ -113,12 +121,16 @@ Sorgente in `privato/messaggi.json`: `{id, pacchetto, quando, testo}` con `quand
 In home solo il prossimo messaggio; il testo "si apre quando…" lo genera l'app.
 
 ## Parola segreta e cifratura
-- Il repo è pubblico: **nulla di personale in chiaro** (né messaggi, né pacchetti, né date).
-- `tools/pubblica.mjs` legge `privato/segreto.txt`, deriva la chiave con PBKDF2-SHA256
-  (salt casuale, ~600k iterazioni) e cifra con AES-GCM un unico bundle
-  `{pacchetti, messaggi, controllo:"ok"}` → `site/data/dati.json` `{formato, salt, iter, iv, ct}`.
-- L'app chiede la parola **una volta per installazione** e ricorda la chiave nello stesso
-  `localStorage` (soluzione semplice, da demo); errore → messaggio gentile. `site/js/cripto.js` usa WebCrypto, stesso codice in Node.
+- Il repo è pubblico: **nulla di personale in chiaro**. Gli esami stanno solo sul telefono;
+  i messaggi vanno cifrati.
+- `tools/pubblica.mjs` legge `privato/segreto.txt` (e `privato/messaggi.json` se c'è),
+  deriva la chiave con PBKDF2-SHA256 (600k iterazioni) e cifra con AES-GCM
+  `{messaggi, controllo:"ok"}` → `site/data/dati.json` `{formato, salt, iter, iv, ct}`.
+  **Riusa il salt del file esistente**, così la chiave salvata nell'app resta valida.
+- La parola si confronta senza spazi né maiuscole (`pulisciParola`).
+- L'app chiede la parola **una volta per installazione** e ricorda la chiave in
+  `localStorage` (`appunti:chiave`, soluzione da demo); se il file cambia parola la richiede;
+  senza rete, con una chiave salvata, entra comunque. Errore → messaggio gentile. `site/js/cripto.js` usa WebCrypto, stesso codice in Node.
 
 ## Strumenti (`tools/`, solo in locale, mai serviti)
 - `tools/package.json`: unica dipendenza `pdfjs-dist` (solo per gli script).
@@ -152,6 +164,7 @@ tools/ privato/ (gitignored) test/ tests.md
 ## Fasi
 0. CLAUDE.md + scheletro · 1. script titoli PDF · 2. nucleo logico (giorno, ritmo, pacchetti)
 · 3. home + selettore + fine giornata · ~~4. persistenza e backup~~ (tolta: demo semplice) · 5. PWA e pubblicazione
-(su Pages, fino alla 6, **solo dati finti**: niente di reale in chiaro sul repo pubblico)
-· 6. parola segreta + messaggi · 7. rifiniture (icona compresa).
-Gli appunti reali e i PDF stanno solo in `privato/`.
+· 6. esami dall'app + parola segreta (fatti), messaggi (da fare) · 7. rifiniture (icona compresa).
+Appunti reali, PDF e parola segreta stanno solo in `privato/` (o sul telefono).
+La logica dei titoli vive in `site/js/titoli.js` e `site/js/pdf.js`; `tools/` li riusa.
+Prove a mano: `?esempio` al primo avvio carica un esame finto.

@@ -119,16 +119,25 @@ function cardOggi(v, nascondi) {
 
 function senzaEsame(app, v) {
   const prossimo = v.prossimi[0];
+  const primaVolta = app.dati.pacchetti.length === 0;
   return h('div', { class: 'schermata home' },
     testata(app, v.impostazioni?.nascondiNumeri ?? false),
+    app.suggerisciHome ? suggerimentoHome() : null,
     h('section', { class: 'card oggi' },
-      v.concluso
-        ? [h('span', { class: 'etichetta' }, 'Esame concluso'),
-          h('p', { class: 'argomento' }, v.concluso.dati.nome),
-          h('p', { class: 'tenue' }, 'Questo percorso è completo.')]
-        : h('p', { class: 'argomento' }, 'Nessun esame in corso.')),
-    prossimo
-      ? h('button', { class: 'bottone primario', onclick: () => app.attiva(prossimo.id) },
-        `Inizia ${prossimo.dati.nome}`)
-      : null);
+      primaVolta
+        ? [h('span', { class: 'etichetta' }, 'Benvenuta'),
+          h('p', { class: 'argomento' }, 'Per cominciare, aggiungi il tuo esame.'),
+          h('p', { class: 'tenue' }, 'Servono gli appunti esportati da Obsidian (.md) e il loro PDF.')]
+        : v.concluso
+          ? [h('span', { class: 'etichetta' }, 'Esame concluso'),
+            h('p', { class: 'argomento' }, v.concluso.dati.nome),
+            h('p', { class: 'tenue' }, 'Questo percorso è completo.')]
+          : h('p', { class: 'argomento' }, 'Nessun esame in corso.')),
+    h('div', { class: 'azioni' },
+      prossimo
+        ? h('button', { class: 'bottone primario', onclick: () => app.attiva(prossimo.id) },
+          `Inizia ${prossimo.dati.nome}`)
+        : null,
+      h('button', { class: prossimo ? 'bottone secondario' : 'bottone primario', onclick: () => app.vai('nuovo-esame') },
+        'Aggiungi un esame')));
 }

@@ -111,3 +111,26 @@ test('esame passato: pacchetto concluso', () => {
   assert.equal(pacchettoAttivo(dati), null);
   assert.equal(vista(dati, alle('2027-01-18')).tipo, 'nessuno');
 });
+
+test('esami aggiunti dall\'app: il primo diventa quello in corso', async () => {
+  const { nuovoEsame, idEsame } = await import('../site/js/stato.js');
+  const dati = nuovoStato(alle('2026-12-07'));
+  const id = idEsame(dati, 'Diritto Privato II');
+  assert.equal(id, 'diritto-privato-ii');
+  nuovoEsame(dati, { ...structuredClone(pacchetto), id }, alle('2026-12-07'));
+  nuovoEsame(dati, { ...structuredClone(pacchetto), id: idEsame(dati, 'Diritto privato II') }, alle('2026-12-07'));
+  assert.deepEqual(dati.pacchetti.map((p) => [p.id, p.stato]),
+    [['diritto-privato-ii', 'attivo'], ['diritto-privato-ii-2', 'in_arrivo']]);
+});
+
+test('modifica ed eliminazione di un esame', async () => {
+  const { modificaEsame, eliminaEsame } = await import('../site/js/stato.js');
+  const dati = avvia('2026-12-07');
+  aggiungiPagine(dati, 10, alle('2026-12-07'));
+  modificaEsame(dati, 'prova', { ripassoGiorni: 3, esame: '2027-01-30' });
+  assert.equal(pacchettoAttivo(dati).dati.ripassoGiorni, 3);
+  assert.equal(vista(dati, alle('2026-12-07')).traguardo, 3); // oggi resta com'era
+  eliminaEsame(dati, 'prova');
+  assert.equal(dati.pacchetti.length, 0);
+  assert.equal(dati.voci.length + dati.giorni.length + dati.settimane.length, 0);
+});

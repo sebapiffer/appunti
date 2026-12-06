@@ -1,18 +1,24 @@
-// Avvio, schermate (hash) e collegamento tra stato e salvataggio.
-import { carica, salva, cancella } from './archivio.js';
+// Avvio: parola segreta, schermate (hash) e collegamento tra stato e salvataggio.
+import { carica, salva } from './archivio.js';
 import { nuovoStato, aggiungiPacchetto, attivaPacchetto, preparaGiorno, vista } from './stato.js';
 import { chiaveGiorno } from './giorno.js';
 import { pacchettoEsempio } from './esempio.js';
+import { chiaveDaParola, decifra, esportaChiave, importaChiave } from './cripto.js';
 import home from './ui/home.js';
 import selettore from './ui/selettore.js';
 import fineGiornata from './ui/fine-giornata.js';
 import impostazioni from './ui/impostazioni.js';
+import esami from './ui/esami.js';
+import nuovoEsame from './ui/nuovo-esame.js';
+import blocco from './ui/blocco.js';
 
-const SCHERMATE = { '': home, aggiungi: selettore, fine: fineGiornata, impostazioni };
+const SCHERMATE = { '': home, aggiungi: selettore, fine: fineGiornata, impostazioni, esami, 'nuovo-esame': nuovoEsame };
 const radice = document.getElementById('app');
+const parametri = new URLSearchParams(location.search);
 
-// Solo per le prove a mano: ?oggi=AAAA-MM-GG finge che sia quel giorno.
-const dataProva = new URLSearchParams(location.search).get('oggi');
+// Solo per le prove a mano: ?oggi=AAAA-MM-GG finge che sia quel giorno;
+// ?esempio, al primo avvio, carica un esame di prova.
+const dataProva = parametri.get('oggi');
 function ora() {
   const adesso = new Date();
   if (!/^\d{4}-\d{2}-\d{2}$/.test(dataProva ?? '')) return adesso;
@@ -23,8 +29,10 @@ function ora() {
 function datiIniziali() {
   const adesso = ora();
   const dati = nuovoStato(adesso);
-  aggiungiPacchetto(dati, pacchettoEsempio(chiaveGiorno(adesso)));
-  attivaPacchetto(dati, 'esempio', adesso);
+  if (parametri.has('esempio')) {
+    aggiungiPacchetto(dati, pacchettoEsempio(chiaveGiorno(adesso)));
+    attivaPacchetto(dati, 'esempio', adesso);
+  }
   return dati;
 }
 
@@ -36,8 +44,10 @@ const suIos = /iPhone|iPad|iPod/.test(navigator.userAgent)
 
 const app = {
   dati: null,
+  segreti: null, // contenuto cifrato del sito (messaggi), dopo la parola segreta
   suggerisciHome: suIos && !installata,
   ultimoProgresso: null,
+  giornoMostrato: null,
   vista: () => vista(app.dati, ora()),
   vai(nome) {
     const hash = nome === 'home' ? '' : nome;
@@ -53,31 +63,72 @@ const app = {
   attiva(id) {
     app.cambia((d, adesso) => attivaPacchetto(d, id, adesso));
   },
-  async ricomincia() {
-    await cancella();
-    app.dati = datiIniziali();
-    app.ultimoProgresso = null;
-    app.vai('home');
-  },
 };
 
 function mostra() {
   preparaGiorno(app.dati, ora());
   salva(app.dati);
+  app.giornoMostrato = chiaveGiorno(ora());
   const schermata = SCHERMATE[location.hash.slice(1)] ?? home;
   radice.replaceChildren(schermata(app));
   window.scrollTo(0, 0);
 }
 
+// --- Parola segreta: chiesta una volta, poi si ricorda la chiave. ---
+const CHIAVE = 'appunti:chiave';
+
+async function leggiBusta() {
+  try {
+    const r = await fetch('data/dati.json', { cache: 'no-cache' });
+    return r.ok ? await r.json() : null;
+  } catch {
+    return null;
+  }
+}
+
+/** true se si può entrare. Senza rete, con una chiave già salvata, si entra comunque. */
+async function sblocca(busta) {
+  const salvata = localStorage.getItem(CHIAVE);
+  if (!salvata) return false;
+  if (!busta) return true;
+  try {
+    app.segreti = await decifra(busta, await importaChiave(salvata));
+    return true;
+  } catch {
+    localStorage.removeItem(CHIAVE); // parola cambiata: si richiede
+    return false;
+  }
+}
+
 async function avvia() {
   app.dati = (await carica()) ?? datiIniziali();
+  const busta = await leggiBusta();
+  if (!(await sblocca(busta))) {
+    await new Promise((fatto) => {
+      radice.replaceChildren(blocco({
+        async entra(parola) {
+          if (!busta) return false;
+          try {
+            const chiave = await chiaveDaParola(busta, parola);
+            app.segreti = await decifra(busta, chiave);
+            localStorage.setItem(CHIAVE, await esportaChiave(chiave));
+            fatto();
+            return true;
+          } catch {
+            return false;
+          }
+        },
+      }));
+    });
+  }
+
   window.addEventListener('hashchange', mostra);
-  // Al ritorno nell'app (anche dopo le 04:00) il giorno si aggiorna.
+  // Al ritorno nell'app ridisegna solo se nel frattempo è cambiato il giorno (dopo le 04:00).
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') mostra();
+    if (document.visibilityState === 'visible' && chiaveGiorno(ora()) !== app.giornoMostrato) mostra();
   });
   mostra();
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 
 avvia();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

@@ -99,3 +99,26 @@ test('programma completo ed esame passato', () => {
   app.impostaOra(new Date(2027, 1, 20, 10));
   assert.match(testo(home(app)), /Esame concluso/);
 });
+
+test('esami: elenco, nuovo esame, nome dal file', async () => {
+  const { default: esami } = await import('../site/js/ui/esami.js');
+  const { default: nuovo, nomeDaFile } = await import('../site/js/ui/nuovo-esame.js');
+  const app = finta();
+  const t = testo(esami(app));
+  assert.match(t, /In corso/);
+  assert.match(t, /Esame di prova/);
+  assert.match(t, /ripasso 7 giorni/);
+  assert.match(testo(nuovo(app)), /Leggi i capitoli/);
+  assert.equal(nomeDaFile('07. Singoli contratti (ridotto).md'), 'Singoli contratti');
+});
+
+test('home al primo avvio: invito ad aggiungere un esame', async () => {
+  const app = finta();
+  app.dati.pacchetti = [];
+  assert.match(testo(home(app)), /aggiungi il tuo esame/);
+});
+
+test('parola segreta: schermata', async () => {
+  const { default: blocco } = await import('../site/js/ui/blocco.js');
+  assert.match(testo(blocco({ entra: async () => true })), /parola segreta/i);
+});

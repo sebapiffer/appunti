@@ -31,12 +31,7 @@ export default function impostazioni(app) {
         esito));
   }
 
-  sezioni.push(h('section', { class: 'card voce' },
-    h('h2', { class: 'etichetta' }, 'Dati di prova'),
-    h('p', { class: 'tenue' }, 'Questa versione usa un esame d\'esempio.'),
-    h('button', { class: 'bottone secondario', onclick: () => {
-      if (confirm('Ricominciare da capo con i dati di prova?')) app.ricomincia();
-    } }, 'Ricomincia da capo')));
+  sezioni.push(h('button', { class: 'bottone secondario', onclick: () => app.vai('esami') }, 'Esami'));
 
   return h('div', { class: 'schermata impostazioni' },
     h('header', { class: 'testata' },
