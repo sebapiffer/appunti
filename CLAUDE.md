@@ -1,0 +1,143 @@
+# CLAUDE.md — "appunti", PWA per lo studio (regalo)
+
+Nome dell'app: **appunti** (`name`/`short_name` nel manifest, titolo della pagina).
+Icona: per ora nessuna (iOS usa un'anteprima della pagina); si aggiunge nelle rifiniture.
+
+Pubblicazione principale: **sito su GitHub Pages (repo pubblico), che lei salva sulla
+schermata Home come PWA**. La tailnet (`tailscale serve`) resta un'alternativa da supportare.
+
+PWA per iPhone per una studentessa di giurisprudenza che studia su appunti stampati
+(Obsidian → PDF). L'app fa i conti delle pagine al posto suo e mostra i progressi in
+modo calmo. Un solo utente, nessun account, nessun dato su server, niente analytics.
+
+**Regola guida: tra una scelta più informativa e una più calma, vince sempre la più calma.**
+
+Lingua: tutto in italiano (UI, codice di dominio, commenti, messaggi di commit).
+
+## Principi UX vincolanti
+- Mostrare il fatto, mai il mancante. Il ritardo non esiste come stato.
+- Lessico: "hai fatto", "hai completato". Mai "ti manca", "sei indietro", "devi",
+  "ritardo", "recupera" (un test lo verifica su `site/`).
+- Niente rosso o colori d'allarme, niente streak, notifiche, grafici che confrontano i giorni.
+- Traguardo del giorno fisso per tutta la giornata (si scrive alla prima apertura).
+- Pill solo "Sei in linea" / "Sei in anticipo"; sotto soglia nessuna pill.
+- Calendario settimanale senza evidenziare i giorni vuoti.
+- Icona occhio che nasconde tutti i numeri (persistente).
+- Palette calda poco satura, accento verde salvia, dark mode da sistema, animazioni
+  morbide (rispettare `prefers-reduced-motion`), target di tocco ≥ 48 px.
+
+## Schermate
+- **Home**: anello di progresso verso l'esame, "N capitoli su M completati", pill,
+  card "Oggi" (argomento corrente + barra del traguardo; numeri solo al tocco), percorso
+  per capitoli, card "Un messaggio ti aspetta — si apre quando…", "Aggiungi pagine",
+  "Chiudi per oggi" (sempre disponibile).
+- **Selettore**: numero grande, − / +, scorciatoie +5 / +10 / +20, pressione prolungata
+  che accelera (pointer events, niente selezione/menu iOS), valore iniziale = ultimo usato,
+  anteprima "Arrivi a pagina N, <argomento>".
+- **Fine giornata**: col traguardo "Per oggi hai fatto la tua parte. Puoi chiudere i libri.";
+  senza, testo neutro sul fatto ("Oggi hai letto 8 pagine."). Campo facoltativo
+  "Cosa hai capito oggi?", calendario della settimana, "Chiudi per oggi".
+- **Messaggi**: messaggi dell'autore sbloccati a traguardi.
+- **Impostazioni** (discrete): correzione della pagina attuale, export/import backup.
+
+## Decisioni di dominio
+- Un PDF per esame; le pagine sono le **pagine del PDF** (1-based).
+- Livelli: `#` = **capitoli** (percorso, conteggio), `###` = **argomenti** (anteprima).
+- **Un esame attivo alla volta**; gli altri pacchetti restano "in arrivo".
+- La pagina attuale = `prima − 1 + somma delle voci`; la correzione è una voce che porta
+  a un valore assoluto.
+- Giorno con cambio alle **04:00** locali; settimana lunedì–domenica.
+
+## Algoritmo del ritmo (`site/js/ritmo.js`, puro, senza DOM)
+- Pagine costanti al giorno, **nessun giorno di riposo fisso**.
+- Ultimi `ripassoGiorni` (default 7) prima dell'esame = **ripasso**; `fineStudio` = esame − ripassoGiorni.
+- All'inizio di ogni settimana: `ritmo = ceil(rimanenti / giorniStudioRimasti)`, al massimo
+  1,2 × il ritmo della settimana precedente. Stesso traguardo tutti i giorni della settimana.
+  Prima settimana parziale calcolata dal giorno d'inizio.
+- Traguardo del giorno = `min(ritmo, rimanenti)`; programma finito → nessun traguardo,
+  "Hai completato tutto il programma".
+- Residuo che non sta nel ritmo: scivola in silenzio nei giorni di ripasso
+  (traguardo = rimanenti / giorni di ripasso, stesso tono, card "Settimana di ripasso").
+- Pill: "in anticipo" se fatte nella settimana ≥ ritmo × (giorni trascorsi + 1);
+  "in linea" se ≥ ritmo × giorni trascorsi (oggi conta solo se il traguardo è raggiunto).
+- Esame passato → pacchetto "concluso", proposta del successivo.
+
+## Vincoli tecnici
+- Sito statico in `site/`, **nessun build step**, nessuna dipendenza runtime
+  (eventuali librerie in `site/vendor/`, mai CDN). Moduli ES nativi.
+- **Solo percorsi relativi** (anche manifest, `start_url`, `scope`, service worker):
+  deve funzionare identico su GitHub Pages sotto `/nome-repo/` e in tailnet con
+  `tailscale serve` (HTTPS, eventualmente `--set-path`).
+- PWA installabile, offline, `navigator.storage.persist()`. `sw.js` nella radice di `site/`,
+  precache versionato (VERSION e lista asset aggiornati da `tools/pubblica.mjs`), dati network-first.
+- Nessuna richiesta verso terzi.
+- iOS: lo storage di Safari e quello della web app installata sono separati → in Safari
+  mostrare solo le istruzioni per "Aggiungi alla schermata Home".
+
+## Dati in IndexedDB (`studio`, schema versionato)
+Store: `meta {schema, creato, ultimoBackup}`, `chiave` (CryptoKey), `pacchetti
+{id, versione, dati, stato: in_arrivo|attivo|concluso, iniziato}`, `voci {id, pacchetto,
+giorno, pagine, ora, tipo: aggiunta|correzione}`, `giorni {pacchetto, giorno, traguardo,
+settimana, chiuso, nota}`, `settimane {pacchetto, settimana, ritmo}`,
+`messaggiStato {id, sbloccato, letto}`, `impostazioni {nascondiNumeri, ultimoPasso}`.
+- Migrazioni numerate in `db.js`, testate in Node.
+- **Backup JSON fin dalla prima versione**: `{app, schema, esportato, dati}` (tutti gli store
+  tranne la chiave); export via `navigator.share` con File (fallback download), import con
+  migrazione e conferma "sostituisci". Serve per il passaggio Pages ↔ tailnet.
+- **Compatibilità**: una volta in uso, backup e dati vecchi devono continuare ad aprirsi;
+  ogni modifica di schema/formato va segnalata e accompagnata da migrazione.
+
+## Pacchetti esame
+Sorgenti in chiaro in `privato/pacchetti/<id>.json` (mai nel repo):
+```json
+{ "formato": 1, "id": "privato-2", "versione": 3,
+  "nome": "Diritto privato II", "esame": "2027-02-10",
+  "pagine": { "prima": 1, "ultima": 412 }, "ripassoGiorni": 7,
+  "capitoli": [ { "titolo": "La compravendita", "pagina": 9,
+    "argomenti": [ { "titolo": "367. Definizione", "pagina": 9 } ] } ] }
+```
+`id` stabile, `versione` crescente: l'aggiornamento cambia struttura/date ma non i
+progressi (pagina limitata ai nuovi bordi); il traguardo di oggi resta, il nuovo vale da domani.
+
+## Messaggi
+Sorgente in `privato/messaggi.json`: `{id, pacchetto, quando, testo}` con `quando` =
+`{tipo:"capitolo", indice}` | `{tipo:"percentuale", valore}` | `{tipo:"vigilia"}` | `{tipo:"inizio"}`.
+In home solo il prossimo messaggio; il testo "si apre quando…" lo genera l'app.
+
+## Parola segreta e cifratura
+- Il repo è pubblico: **nulla di personale in chiaro** (né messaggi, né pacchetti, né date).
+- `tools/pubblica.mjs` legge `privato/segreto.txt`, deriva la chiave con PBKDF2-SHA256
+  (salt casuale, ~600k iterazioni) e cifra con AES-GCM un unico bundle
+  `{pacchetti, messaggi, controllo:"ok"}` → `site/data/dati.json` `{formato, salt, iter, iv, ct}`.
+- L'app chiede la parola **una volta per installazione**, salva la CryptoKey non estraibile
+  in IndexedDB; errore → messaggio gentile. `site/js/cripto.js` usa WebCrypto, stesso codice in Node.
+
+## Strumenti (`tools/`, solo in locale, mai serviti)
+- `tools/package.json`: unica dipendenza `pdfjs-dist` (solo per gli script).
+- `titoli-pdf.mjs <md> <pdf> --capitoli 1 --argomenti 3 [--json out]`: pagina di ogni titolo
+  (a) dai segnalibri del PDF, (b) dal testo pagina per pagina con normalizzazione tollerante
+  (tag HTML e markup rimossi, NFKD senza accenti, minuscolo, legature, apostrofi/trattini
+  tipografici, sillabazione, spazi) e **ricerca monotona**, (c) stima per interpolazione
+  sulla lunghezza del testo MD tra i titoli trovati. Stampa una tabella con il metodo e ⚠ su
+  stime e anomalie. Gli appunti Obsidian hanno titoli in HTML (`<font>`, `<u>`), callout
+  `> [!tip]`, righe `*Capitolo N*`, separatori `***`.
+- `pubblica.mjs`: cifra il bundle e aggiorna VERSION/asset di `sw.js`.
+
+## Struttura
+```
+site/  index.html manifest.webmanifest sw.js css/ js/ js/ui/ data/ icons/ vendor/
+tools/ privato/ (gitignored) test/ tests.md
+```
+
+## Test e verifica
+- `node --test` per tutto il codice puro (ritmo, giorni, pacchetti, messaggi, cripto,
+  migrazioni, lessico vietato, assenza di URL assoluti/terze parti in `site/`).
+- Nel container non c'è display: le prove UI sono manuali (iPhone e browser sul PC Fedora) e stanno in
+  `tests.md` come checklist; i difetti si annotano con righe `>` sotto la voce.
+
+## Fasi
+0. CLAUDE.md + scheletro · 1. script titoli PDF · 2. nucleo logico (giorno, ritmo, pacchetti)
+· 3. home + selettore + fine giornata · 4. persistenza e backup · 5. PWA e pubblicazione
+(su Pages, fino alla 6, **solo dati finti**: niente di reale in chiaro sul repo pubblico)
+· 6. parola segreta + messaggi · 7. rifiniture (icona compresa).
+Gli appunti reali e i PDF stanno solo in `privato/`.
