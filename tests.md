@@ -34,6 +34,7 @@ Indirizzo: `https://sebapiffer.github.io/appunti/` (iPhone, Safari) e browser su
 - [ ] Riapertura: la parola non viene più chiesta
 - [ ] Home vuota: "Per cominciare, aggiungi il tuo esame" → Aggiungi un esame
 - [ ] Nuovo esame su iPhone: si possono scegliere il .md e il PDF da File; il nome si compila dal file
+- [ ] Nuovo esame con il solo PDF (Diritto privato I): 45 capitoli, pagine giuste al confronto con lo stampato; l'anteprima del selettore mostra argomenti numerati, mai "A) NOZIONI GENERALI"
 - [ ] "Leggi i capitoli": anteprima con i capitoli e le pagine giuste rispetto al PDF stampato
 - [ ] Correzione di una pagina nell'anteprima, poi "Salva l'esame": la home mostra l'esame
 - [ ] Senza PDF: chiede il numero di pagine e stima

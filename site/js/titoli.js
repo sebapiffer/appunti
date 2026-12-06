@@ -198,6 +198,26 @@ export function scheletroPacchetto(risultati, { numeroPagine, id = 'nuovo', nome
   };
 }
 
+/**
+ * Piano dal solo PDF: segnalibri di primo livello = capitoli, di secondo = argomenti
+ * (i livelli più profondi e i raggruppamenti in maiuscolo si ignorano). Stesso formato di `trovaPagine`.
+ * Le pagine non scendono mai sotto quella precedente.
+ */
+export function risultatiDaSegnalibri(segnalibri) {
+  const risultati = [];
+  let prec = 1;
+  for (const s of segnalibri) {
+    if (s.livello > 1 || !pulisciTitolo(s.titolo)) continue;
+    // "A) NOZIONI GENERALI": raggruppamento tutto maiuscolo, non un argomento da leggere.
+    if (s.livello === 1 && !/\p{Ll}/u.test(s.titolo)) continue;
+    const pagina = Math.max(prec, s.pagina);
+    risultati.push({ livello: s.livello === 0 ? 'capitolo' : 'argomento', titolo: pulisciTitolo(s.titolo),
+      pagina, metodo: 'segnalibro', avvisi: pagina !== s.pagina ? ['pagina fuori ordine'] : [] });
+    prec = pagina;
+  }
+  return risultati.some((r) => r.livello === 'capitolo') ? risultati : [];
+}
+
 /** Tabella leggibile in terminale. */
 export function tabella(risultati) {
   const ICONA = { segnalibro: 'segnalibro', testo: 'testo', stima: 'stima' };

@@ -109,6 +109,7 @@ test('esami: elenco, nuovo esame, nome dal file', async () => {
   assert.match(t, /Esame di prova/);
   assert.match(t, /ripasso 7 giorni/);
   const n = nuovo(app);
+  assert.match(testo(n), /PDF/);
   assert.match(testo(n), /Appunti \.md/);
   assert.equal(n.trova('Avanti').disabled, true); // finché non c'è il file
   assert.equal(nomeDaFile('07. Singoli contratti (ridotto).md'), 'Singoli contratti');

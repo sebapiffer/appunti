@@ -1,10 +1,11 @@
 // Lettura di un PDF con pdfjs: righe di testo di ogni pagina e segnalibri.
 // `pdfjs` è la libreria già caricata (nel sito da vendor/, negli strumenti da node_modules).
 
-export async function leggiPdf(pdfjs, dati) {
+/** Con `testo: false` legge solo i segnalibri (molto più veloce): `pagine` resta null. */
+export async function leggiPdf(pdfjs, dati, { testo = true } = {}) {
   const doc = await pdfjs.getDocument({ data: new Uint8Array(dati), verbosity: 0, isEvalSupported: false }).promise;
-  const pagine = [];
-  for (let n = 1; n <= doc.numPages; n++) {
+  const pagine = testo ? [] : null;
+  for (let n = 1; testo && n <= doc.numPages; n++) {
     const pagina = await doc.getPage(n);
     const { items } = await pagina.getTextContent();
     const righe = [];
@@ -23,11 +24,11 @@ export async function leggiPdf(pdfjs, dati) {
   return { pagine, segnalibri, numeroPagine };
 }
 
-/** Segnalibri appiattiti nell'ordine del documento: [{titolo, pagina}]. */
+/** Segnalibri appiattiti nell'ordine del documento: [{titolo, pagina, livello}] (livello 0 = radice). */
 async function leggiSegnalibri(doc) {
   const radice = await doc.getOutline();
   const voci = [];
-  async function visita(nodi) {
+  async function visita(nodi, livello) {
     for (const n of nodi ?? []) {
       let pagina = null;
       try {
@@ -36,11 +37,11 @@ async function leggiSegnalibri(doc) {
           pagina = typeof dest[0] === 'number' ? dest[0] + 1 : (await doc.getPageIndex(dest[0])) + 1;
         }
       } catch { /* destinazione illeggibile: il segnalibro si ignora */ }
-      if (pagina) voci.push({ titolo: n.title ?? '', pagina });
-      await visita(n.items);
+      if (pagina) voci.push({ titolo: n.title ?? '', pagina, livello });
+      await visita(n.items, livello + 1);
     }
   }
-  await visita(radice);
+  await visita(radice, 0);
   return voci;
 }
 

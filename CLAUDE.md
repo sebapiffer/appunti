@@ -44,10 +44,14 @@ Lingua: tutto in italiano (UI, codice di dominio, commenti, messaggi di commit).
 - **Impostazioni** (discrete): correzione della pagina attuale, link a Esami.
 - **Esami** (`#esami`): elenco (in corso / più avanti / concluso); modifica di nome, data e
   **giorni di ripasso (per esame)**; "Inizia adesso"; elimina (con conferma).
-- **Nuovo esame** (`#nuovo-esame`), a passi con puntini: Appunti (tessere .md e PDF) →
-  Esame (nome dal file, data) → Ripasso (− N +) → Capitoli; l'app trova le pagine dei capitoli (stessa logica dello script, pdfjs
-  da `site/vendor/pdfjs/`, caricato solo qui) e mostra un'anteprima con le pagine modificabili.
-  Senza PDF chiede il numero di pagine e stima. Il primo esame diventa quello in corso.
+- **Nuovo esame** (`#nuovo-esame`), a passi con puntini: Appunti (tessere PDF e .md, basta una) →
+  Esame (nome dal file, data) → Ripasso (− N +) → Capitoli, con le pagine modificabili. pdfjs da
+  `site/vendor/pdfjs/`, caricato solo qui.
+  **Prima i segnalibri del PDF** (`risultatiDaSegnalibri`): livello 1 = capitoli, livello 2 = argomenti
+  (esclusi i raggruppamenti tutto maiuscolo come "A) NOZIONI GENERALI"), livelli più profondi ignorati;
+  così basta il solo PDF (gli export di Obsidian li hanno). Senza segnalibri serve il .md e si usa la
+  logica dello script (testo + stima); senza PDF chiede il numero di pagine e stima.
+  Il primo esame diventa quello in corso.
 - **Parola segreta** (`ui/blocco.js`): al primo avvio, prima di tutto il resto.
 - **Accoglienza** (`ui/benvenuta.js`, `#benvenuta`, solo se `impostazioni.benvenuta` non c'è
   e non ci sono esami): 4 schermate brevi che mostrano copie dei bottoni veri (Pagine lette,

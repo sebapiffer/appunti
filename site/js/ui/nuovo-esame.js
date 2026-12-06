@@ -1,7 +1,7 @@
 import { h, icona, testataInterna, ripetitore } from './dom.js';
 import { puntini } from './benvenuta.js';
 import { campo } from './esami.js';
-import { titoliDaMarkdown, indiceDocumento, trovaPagine, scheletroPacchetto } from '../titoli.js';
+import { titoliDaMarkdown, indiceDocumento, trovaPagine, risultatiDaSegnalibri, scheletroPacchetto } from '../titoli.js';
 import { leggiPdf, caricaPdfjs } from '../pdf.js';
 import { valida } from '../pacchetti.js';
 import { nuovoEsame, idEsame } from '../stato.js';
@@ -31,14 +31,12 @@ export default function nuovoEsameSchermata(app) {
   const md = () => fileMd.files?.[0] ?? null;
   const pdf = () => filePdf.files?.[0] ?? null;
 
-  fileMd.addEventListener('change', () => {
-    if (md() && !nome.value) nome.value = nomeDaFile(md().name);
-    disegna();
-  });
-  filePdf.addEventListener('change', () => disegna());
+  const proponiNome = (file) => { if (file && !nome.value) nome.value = nomeDaFile(file.name); disegna(); };
+  fileMd.addEventListener('change', () => proponiNome(md()));
+  filePdf.addEventListener('change', () => proponiNome(pdf()));
 
   const PASSI = [
-    { titolo: 'Appunti', corpo: passoFile, pronto: () => Boolean(md()), azione: 'Avanti' },
+    { titolo: 'Appunti', corpo: passoFile, pronto: () => Boolean(pdf() || md()), azione: 'Avanti' },
     { titolo: 'Esame', corpo: passoEsame, azione: 'Avanti',
       pronto: () => nome.value.trim() && dataValida(data.value) && (pdf() || Number(pagine.value) >= 1) },
     { titolo: 'Ripasso', corpo: passoRipasso, pronto: () => true, azione: 'Leggi i capitoli' },
@@ -81,8 +79,8 @@ export default function nuovoEsameSchermata(app) {
 
   function passoFile() {
     return h('div', { class: 'tessere' },
-      tessera(fileMd, 'Appunti .md', md()), fileMd,
-      tessera(filePdf, 'PDF', pdf()), filePdf);
+      tessera(filePdf, 'PDF', pdf()), filePdf,
+      tessera(fileMd, 'Appunti .md', md()), fileMd);
   }
 
   function passoEsame(aggiorna) {
@@ -114,14 +112,25 @@ export default function nuovoEsameSchermata(app) {
     bottone.disabled = true;
     bottone.textContent = '…';
     try {
-      const titoli = titoliDaMarkdown(await md().text(), { capitoli: 1, argomenti: 3 });
-      if (!titoli.titoli.some((t) => t.livello === 'capitolo')) throw new Error('senza capitoli');
+      // Prima i segnalibri del PDF (pagine esatte); il .md serve solo se mancano.
       let lettura = { pagine: null, segnalibri: [], numeroPagine: Math.round(Number(pagine.value)) };
-      if (pdf()) lettura = await leggiPdf(await caricaPdfjs(), await pdf().arrayBuffer());
-      const risultati = trovaPagine(titoli, {
-        indice: lettura.pagine ? indiceDocumento(lettura.pagine) : null,
-        segnalibri: lettura.segnalibri, numeroPagine: lettura.numeroPagine,
-      });
+      let risultati = [];
+      if (pdf()) {
+        const pdfjs = await caricaPdfjs();
+        const dati = await pdf().arrayBuffer();
+        lettura = await leggiPdf(pdfjs, dati.slice(0), { testo: false });
+        risultati = risultatiDaSegnalibri(lettura.segnalibri);
+        if (!risultati.length && md()) lettura = await leggiPdf(pdfjs, dati);
+      }
+      if (!risultati.length) {
+        if (!md()) throw new Error('senza indice');
+        const titoli = titoliDaMarkdown(await md().text(), { capitoli: 1, argomenti: 3 });
+        if (!titoli.titoli.some((t) => t.livello === 'capitolo')) throw new Error('senza capitoli');
+        risultati = trovaPagine(titoli, {
+          indice: lettura.pagine ? indiceDocumento(lettura.pagine) : null,
+          segnalibri: lettura.segnalibri, numeroPagine: lettura.numeroPagine,
+        });
+      }
       pacchetto = scheletroPacchetto(risultati,
         { numeroPagine: lettura.numeroPagine, id: idEsame(app.dati, nome.value.trim()), nome: nome.value.trim() });
       pacchetto.esame = data.value;
@@ -130,9 +139,10 @@ export default function nuovoEsameSchermata(app) {
       passo = 3;
       disegna();
     } catch (e) {
-      disegna(e.message === 'senza capitoli'
-        ? 'Negli appunti non trovo titoli con un solo #.'
-        : 'Non riesco a leggere questi file.');
+      disegna({
+        'senza capitoli': 'Negli appunti non trovo titoli con un solo #.',
+        'senza indice': 'Questo PDF non ha l\'indice: aggiungi anche gli appunti .md.',
+      }[e.message] ?? 'Non riesco a leggere questi file.');
     }
   }
 
