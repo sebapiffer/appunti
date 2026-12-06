@@ -1,7 +1,23 @@
 # Prove a mano
 
-Checklist delle prove che non si possono automatizzare (nessun display nel container).
-I difetti trovati si annotano con una riga `>` sotto la voce.
+Le voci si spuntano dopo la prova; i difetti si annotano con righe `>` sotto la voce.
+Per fingere un altro giorno: aggiungere `?oggi=AAAA-MM-GG` all'indirizzo (solo per le prove).
 
 ## Fase 1 — script titoli
 - [ ] Tabella su `07. Singoli contratti` confrontata con il PDF stampato
+
+## Fase 3 — home, selettore, fine giornata (dati di prova)
+Indirizzo: `https://sebapiffer.github.io/appunti/` (iPhone, Safari) e browser sul PC.
+- [ ] Home: anello, "Esame di prova", "0 capitoli su 8 completati", pill "Sei in linea", card Oggi con "1. Nozione"
+- [ ] Tocco sulla card Oggi: compaiono i numeri ("Oggi 0 pagine · traguardo N"); secondo tocco li nasconde
+- [ ] Occhio: spariscono percentuale, conteggio capitoli e numeri della card; resta dopo la riapertura
+- [ ] Selettore: parte da 5 (poi dall'ultimo valore usato), − / + / +5 / +10 / +20, anteprima "Arrivi a pagina N, …"
+- [ ] Pressione prolungata su + e −: accelera, nessuna selezione di testo né menu di iOS, nessuno zoom
+- [ ] Dopo "Aggiungi": l'anello scorre morbido fino al nuovo valore; barra del traguardo piena → "Traguardo di oggi raggiunto"
+- [ ] Fine giornata: testo col traguardo / con poche pagine / senza pagine; nota salvata; calendario della settimana con oggi evidenziato e i giorni vuoti neutri
+- [ ] Impostazioni: correzione della pagina, poi la home torna coi conti giusti
+- [ ] `?oggi=` una settimana dopo: nuovo traguardo; giorni dopo senza pagine → nessuna pill, nessun testo di rimprovero
+- [ ] `?oggi=` negli ultimi 7 giorni prima dell'esame: card "Settimana di ripasso"
+- [ ] Dark mode del telefono: colori caldi leggibili, nessun bianco abbagliante
+- [ ] Riduci movimento (Accessibilità): niente animazioni
+- [ ] Ricarica della pagina: i dati restano (salvataggio provvisorio in localStorage)

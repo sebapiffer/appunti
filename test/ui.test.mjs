@@ -1,0 +1,101 @@
+// Test di fumo delle schermate con un DOM finto minimo (nel container non c'è un browser).
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+
+class Nodo {
+  constructor(tag) { this.tag = tag; this.figli = []; this.attr = {}; this.eventi = {}; this.style = {}; this.className = ''; this._testo = null; this.disabled = false; this.value = ''; }
+  append(...f) { for (const x of f) this.figli.push(typeof x === 'string' ? new Testo(x) : x); }
+  replaceChildren(...f) { this.figli = []; this._testo = null; this.append(...f); }
+  setAttribute(k, v) { this.attr[k] = String(v); }
+  addEventListener(e, fn) { (this.eventi[e] ??= []).push(fn); }
+  set textContent(t) { this.figli = [new Testo(String(t))]; }
+  get textContent() { return this.figli.map((f) => f.textContent).join(''); }
+  clic() { for (const fn of this.eventi.click ?? []) fn({ preventDefault() {} }); }
+  *tutti() { yield this; for (const f of this.figli) if (f instanceof Nodo) yield* f.tutti(); }
+  trova(testo) { return [...this.tutti()].find((n) => n.tag === 'button' && n.textContent.includes(testo)); }
+}
+class Testo { constructor(t) { this.textContent = t; } }
+globalThis.Node = Nodo;
+globalThis.document = { createElement: (t) => new Nodo(t), createElementNS: (_, t) => new Nodo(t) };
+globalThis.requestAnimationFrame = () => {};
+
+const { nuovoStato, aggiungiPacchetto, attivaPacchetto, preparaGiorno, vista } = await import('../site/js/stato.js');
+const { pacchettoEsempio } = await import('../site/js/esempio.js');
+const { default: home } = await import('../site/js/ui/home.js');
+const { default: selettore } = await import('../site/js/ui/selettore.js');
+const { default: fineGiornata } = await import('../site/js/ui/fine-giornata.js');
+const { default: impostazioni } = await import('../site/js/ui/impostazioni.js');
+const { valida } = await import('../site/js/pacchetti.js');
+
+function finta(giorno = '2026-12-07') {
+  const [a, m, g] = giorno.split('-').map(Number);
+  let adesso = new Date(a, m - 1, g, 10);
+  const dati = nuovoStato(adesso);
+  aggiungiPacchetto(dati, pacchettoEsempio(giorno));
+  attivaPacchetto(dati, 'esempio', adesso);
+  preparaGiorno(dati, adesso);
+  const app = { dati, andato: null,
+    vista: () => vista(dati, adesso),
+    vai(n) { this.andato = n; },
+    cambia(fn) { fn(dati, adesso); },
+    impostaOra(d) { adesso = d; preparaGiorno(dati, adesso); } };
+  return app;
+}
+const testo = (n) => n.textContent;
+
+test('il pacchetto d\'esempio è valido', () => {
+  assert.deepEqual(valida(pacchettoEsempio('2026-12-07')), []);
+});
+
+test('home: nome, capitoli, pill, percorso', () => {
+  const app = finta();
+  const t = testo(home(app));
+  assert.match(t, /Esame di prova/);
+  assert.match(t, /0 capitoli su 8 completati/);
+  assert.match(t, /Sei in linea/);
+  assert.match(t, /1\. Nozione/);
+});
+
+test('selettore → aggiunta → home e fine giornata col traguardo', () => {
+  const app = finta();
+  const s = selettore(app);
+  assert.match(testo(s), /Arrivi a pagina 5, /);
+  s.trova('+10').clic();
+  s.trova('Aggiungi 15 pagine').clic();
+  assert.equal(app.andato, 'home');
+  assert.equal(app.vista().attuale, 15);
+  assert.equal(app.dati.impostazioni.ultimoPasso, 15);
+  assert.match(testo(home(app)), /Traguardo di oggi raggiunto/);
+  const f = fineGiornata(app);
+  assert.match(testo(f), /Per oggi hai fatto la tua parte/);
+  f.trova('Chiudi per oggi').clic();
+  assert.equal(app.vista().chiuso, true);
+});
+
+test('fine giornata senza pagine: testo neutro', () => {
+  assert.match(testo(fineGiornata(finta())), /anche le pause fanno parte dello studio/);
+});
+
+test('occhio chiuso: niente numeri in home', () => {
+  const app = finta();
+  app.dati.impostazioni.nascondiNumeri = true;
+  const t = testo(home(app));
+  assert.doesNotMatch(t, /\d+ capitoli|%/);
+});
+
+test('impostazioni: correzione della pagina', () => {
+  const app = finta();
+  const i = impostazioni(app);
+  const campo = [...i.tutti()].find((n) => n.tag === 'input');
+  campo.value = '42';
+  i.trova('Salva').clic();
+  assert.equal(app.vista().attuale, 42);
+});
+
+test('programma completo ed esame passato', () => {
+  const app = finta();
+  app.cambia((d, o) => { d.voci.push({ id: 'x', pacchetto: 'esempio', giorno: '2026-12-07', pagine: 240, ora: o.toISOString(), tipo: 'aggiunta' }); });
+  assert.match(testo(home(app)), /Hai completato tutto il programma/);
+  app.impostaOra(new Date(2027, 1, 20, 10));
+  assert.match(testo(home(app)), /Esame concluso/);
+});

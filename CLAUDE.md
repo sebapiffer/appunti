@@ -58,8 +58,10 @@ Lingua: tutto in italiano (UI, codice di dominio, commenti, messaggi di commit).
   "Hai completato tutto il programma".
 - Residuo che non sta nel ritmo: scivola in silenzio nei giorni di ripasso
   (traguardo = rimanenti / giorni di ripasso, stesso tono, card "Settimana di ripasso").
-- Pill: "in anticipo" se fatte nella settimana ≥ ritmo × (giorni trascorsi + 1);
-  "in linea" se ≥ ritmo × giorni trascorsi (oggi conta solo se il traguardo è raggiunto).
+- Pill: con `base` = giorni della settimana di ritmo già trascorsi (oggi escluso) + 1 se il
+  traguardo di oggi è raggiunto: "in anticipo" se fatte nella settimana ≥ ritmo × (base + 1),
+  "in linea" se ≥ ritmo × base. A inizio settimana quindi c'è "Sei in linea".
+  Nessuna pill in ripasso né a programma completo.
 - Esame passato → pacchetto "concluso", proposta del successivo.
 
 ## Vincoli tecnici
@@ -68,6 +70,9 @@ Lingua: tutto in italiano (UI, codice di dominio, commenti, messaggi di commit).
 - **Solo percorsi relativi** (anche manifest, `start_url`, `scope`, service worker):
   deve funzionare identico su GitHub Pages sotto `/nome-repo/` e in tailnet con
   `tailscale serve` (HTTPS, eventualmente `--set-path`).
+- Prove a mano su altri giorni: parametro `?oggi=AAAA-MM-GG` (gestito in `main.js`).
+- Pubblicazione: `.github/workflows/pages.yml` esegue `node --test` e pubblica `site/`
+  (impostazione Pages: Source = GitHub Actions). Indirizzo: https://sebapiffer.github.io/appunti/
 - PWA installabile, offline, `navigator.storage.persist()`. `sw.js` nella radice di `site/`,
   precache versionato (VERSION e lista asset aggiornati da `tools/pubblica.mjs`), dati network-first.
 - Nessuna richiesta verso terzi.
@@ -78,8 +83,11 @@ Lingua: tutto in italiano (UI, codice di dominio, commenti, messaggi di commit).
 Store: `meta {schema, creato, ultimoBackup}`, `chiave` (CryptoKey), `pacchetti
 {id, versione, dati, stato: in_arrivo|attivo|concluso, iniziato}`, `voci {id, pacchetto,
 giorno, pagine, ora, tipo: aggiunta|correzione}`, `giorni {pacchetto, giorno, traguardo,
-settimana, chiuso, nota}`, `settimane {pacchetto, settimana, ritmo}`,
+settimana, chiuso, nota}`, `settimane {pacchetto, settimana, inizio, ritmo}` (`inizio` = giorno in cui è stato fissato il ritmo),
 `messaggiStato {id, sbloccato, letto}`, `impostazioni {nascondiNumeri, ultimoPasso}`.
+- Logica dell'app in `site/js/stato.js`: funzioni pure su un oggetto `dati` con gli stessi
+  store (preparaGiorno, aggiungiPagine, correggiPagina, chiudiGiorno, vista).
+  Fino alla fase 4 il salvataggio è provvisorio (`archivio.js`, localStorage, dati di prova).
 - Migrazioni numerate in `db.js`, testate in Node.
 - **Backup JSON fin dalla prima versione**: `{app, schema, esportato, dati}` (tutti gli store
   tranne la chiave); export via `navigator.share` con File (fallback download), import con
@@ -130,8 +138,9 @@ tools/ privato/ (gitignored) test/ tests.md
 ```
 
 ## Test e verifica
-- `node --test` per tutto il codice puro (ritmo, giorni, pacchetti, messaggi, cripto,
+- `node --test` (dalla radice; `package.json` con `"type": "module"`) per tutto il codice puro (ritmo, giorni, pacchetti, messaggi, cripto,
   migrazioni, lessico vietato, assenza di URL assoluti/terze parti in `site/`).
+- Test di fumo delle schermate in Node con un DOM finto minimo (`test/ui.test.mjs`).
 - Nel container non c'è display: le prove UI sono manuali (iPhone e browser sul PC Fedora) e stanno in
   `tests.md` come checklist; i difetti si annotano con righe `>` sotto la voce.
 

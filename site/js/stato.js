@@ -1,0 +1,155 @@
+// Stato dell'app e azioni: funzioni pure su un oggetto `dati` che rispecchia gli store
+// di IndexedDB (vedi CLAUDE.md, "Dati in IndexedDB"). Nessun DOM, nessuno storage.
+import { chiaveGiorno, lunedi, differenzaGiorni, giorniDellaSettimana } from './giorno.js';
+import { fineStudio, ritmoSettimana, traguardoGiorno, pill } from './ritmo.js';
+import { posizione, progresso, capitoliCompletati, percorso } from './pacchetti.js';
+
+export const SCHEMA = 1;
+
+export function nuovoStato(ora) {
+  return {
+    meta: { schema: SCHEMA, creato: ora.toISOString(), ultimoBackup: null },
+    pacchetti: [], voci: [], giorni: [], settimane: [], messaggiStato: [],
+    impostazioni: { nascondiNumeri: false, ultimoPasso: 5 },
+  };
+}
+
+export const pacchettoAttivo = (dati) => dati.pacchetti.find((p) => p.stato === 'attivo') ?? null;
+
+export function aggiungiPacchetto(dati, contenuto) {
+  if (dati.pacchetti.some((p) => p.id === contenuto.id)) return;
+  dati.pacchetti.push({ id: contenuto.id, versione: contenuto.versione, dati: contenuto,
+    stato: 'in_arrivo', iniziato: null });
+}
+
+export function attivaPacchetto(dati, id, ora) {
+  for (const p of dati.pacchetti) if (p.stato === 'attivo') p.stato = 'in_arrivo';
+  const p = dati.pacchetti.find((x) => x.id === id);
+  p.stato = 'attivo';
+  p.iniziato ??= chiaveGiorno(ora);
+}
+
+/** Pacchetti ancora da iniziare, esame più vicino prima. */
+export function prossimi(dati, oggi) {
+  return dati.pacchetti
+    .filter((p) => p.stato === 'in_arrivo' && p.dati.esame >= oggi)
+    .sort((a, b) => a.dati.esame.localeCompare(b.dati.esame));
+}
+
+/** Pagina attuale (ultima letta) considerando solo le voci con giorno < `primaDi`, se dato. */
+export function paginaAttuale(dati, pacchetto, primaDi = null) {
+  let pagina = pacchetto.dati.pagine.prima - 1;
+  const voci = dati.voci
+    .filter((v) => v.pacchetto === pacchetto.id && (!primaDi || v.giorno < primaDi))
+    .sort((a, b) => a.ora.localeCompare(b.ora));
+  for (const v of voci) pagina = v.tipo === 'correzione' ? v.a : pagina + v.pagine;
+  return Math.min(pacchetto.dati.pagine.ultima, pagina);
+}
+
+const trova = (lista, pacchetto, campo, valore) =>
+  lista.find((x) => x.pacchetto === pacchetto && x[campo] === valore);
+
+/**
+ * Prepara il giorno alla prima apertura: chiude il pacchetto se l'esame è passato,
+ * fissa il ritmo della settimana e il traguardo del giorno (poi non cambiano più).
+ */
+export function preparaGiorno(dati, ora) {
+  const oggi = chiaveGiorno(ora);
+  const p = pacchettoAttivo(dati);
+  if (!p) return;
+  const { esame, ripassoGiorni = 7 } = p.dati;
+  if (oggi > esame) { p.stato = 'concluso'; return; }
+
+  const settimana = lunedi(oggi);
+  const rimanenti = p.dati.pagine.ultima - paginaAttuale(dati, p, oggi);
+  const fine = fineStudio(esame, ripassoGiorni);
+
+  let sett = trova(dati.settimane, p.id, 'settimana', settimana);
+  if (!sett) {
+    const prec = dati.settimane
+      .filter((s) => s.pacchetto === p.id && s.settimana < settimana)
+      .sort((a, b) => b.settimana.localeCompare(a.settimana))[0];
+    sett = { pacchetto: p.id, settimana, inizio: oggi,
+      ritmo: ritmoSettimana({ rimanenti, oggi, fineStudio: fine, ritmoPrecedente: prec?.ritmo ?? null }) };
+    dati.settimane.push(sett);
+  }
+  if (!trova(dati.giorni, p.id, 'giorno', oggi)) {
+    dati.giorni.push({ pacchetto: p.id, giorno: oggi, settimana, chiuso: false, nota: '',
+      traguardo: traguardoGiorno({ ritmo: sett.ritmo, rimanenti, oggi, esame, fineStudio: fine }) });
+  }
+}
+
+export function aggiungiPagine(dati, n, ora) {
+  const p = pacchettoAttivo(dati);
+  const spazio = p.dati.pagine.ultima - paginaAttuale(dati, p);
+  const pagine = Math.min(n, spazio);
+  if (pagine <= 0) return;
+  dati.voci.push({ id: idNuovo(ora), pacchetto: p.id, giorno: chiaveGiorno(ora), pagine,
+    ora: ora.toISOString(), tipo: 'aggiunta' });
+  dati.impostazioni.ultimoPasso = n;
+}
+
+/** Porta la pagina attuale a un valore assoluto (Impostazioni). */
+export function correggiPagina(dati, pagina, ora) {
+  const p = pacchettoAttivo(dati);
+  const { prima, ultima } = p.dati.pagine;
+  const a = Math.min(ultima, Math.max(prima - 1, Math.round(pagina)));
+  dati.voci.push({ id: idNuovo(ora), pacchetto: p.id, giorno: chiaveGiorno(ora),
+    pagine: a - paginaAttuale(dati, p), a, ora: ora.toISOString(), tipo: 'correzione' });
+}
+
+export function chiudiGiorno(dati, nota, ora) {
+  const p = pacchettoAttivo(dati);
+  const g = trova(dati.giorni, p.id, 'giorno', chiaveGiorno(ora));
+  g.chiuso = true;
+  g.nota = (nota ?? '').trim();
+}
+
+let contatore = 0;
+const idNuovo = (ora) => `${ora.getTime().toString(36)}-${(contatore++).toString(36)}`;
+
+/** Tutto ciò che serve alle schermate, calcolato in un punto solo. */
+export function vista(dati, ora) {
+  const oggi = chiaveGiorno(ora);
+  const p = pacchettoAttivo(dati);
+  if (!p) {
+    const concluso = dati.pacchetti.filter((x) => x.stato === 'concluso').at(-1) ?? null;
+    return { tipo: 'nessuno', oggi, concluso, prossimi: prossimi(dati, oggi), impostazioni: dati.impostazioni };
+  }
+  const pk = p.dati;
+  const attuale = paginaAttuale(dati, p);
+  const inizioOggi = paginaAttuale(dati, p, oggi);
+  const giorno = trova(dati.giorni, p.id, 'giorno', oggi);
+  const sett = trova(dati.settimane, p.id, 'settimana', lunedi(oggi));
+  const traguardo = giorno?.traguardo ?? null;
+  const fatteOggi = Math.max(0, attuale - inizioOggi);
+  const raggiunto = traguardo != null && fatteOggi >= traguardo;
+  const completo = attuale >= pk.pagine.ultima;
+  const inRipasso = oggi >= fineStudio(pk.esame, pk.ripassoGiorni ?? 7);
+  const fatteSettimana = sett ? Math.max(0, attuale - paginaAttuale(dati, p, sett.inizio)) : 0;
+
+  const prossimaPagina = Math.min(pk.pagine.ultima, Math.max(pk.pagine.prima, attuale + 1));
+  const settimana = giorniDellaSettimana(oggi).map((k) => ({
+    giorno: k,
+    letto: dati.voci.some((v) => v.pacchetto === p.id && v.giorno === k && v.tipo === 'aggiunta'),
+    oggi: k === oggi,
+    futuro: k > oggi,
+  }));
+
+  return {
+    tipo: 'attivo', oggi, pacchetto: pk, attuale, fatteOggi, traguardo, raggiunto, completo,
+    inRipasso, giornoEsame: oggi === pk.esame,
+    chiuso: giorno?.chiuso ?? false, nota: giorno?.nota ?? '',
+    rimanenti: pk.pagine.ultima - attuale,
+    progresso: progresso(pk, attuale),
+    capitoliFatti: capitoliCompletati(pk, attuale),
+    capitoliTotali: pk.capitoli.length,
+    percorso: percorso(pk, attuale),
+    qui: posizione(pk, prossimaPagina),
+    giorniAllEsame: differenzaGiorni(oggi, pk.esame),
+    pill: completo ? null : pill({ ritmo: sett?.ritmo, fatteSettimana, inRipasso,
+      giorniTrascorsi: sett ? differenzaGiorni(sett.inizio, oggi) : 0, traguardoRaggiunto: raggiunto }),
+    settimana,
+    impostazioni: dati.impostazioni,
+  };
+}
