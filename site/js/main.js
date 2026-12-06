@@ -12,12 +12,12 @@ import esami from './ui/esami.js';
 import nuovoEsame from './ui/nuovo-esame.js';
 import blocco from './ui/blocco.js';
 import benvenuta, { installa } from './ui/benvenuta.js';
-import messaggio, { rileggi } from './ui/messaggi.js';
-import { prepara } from './messaggi.js';
+import ricordi, { precarica } from './ui/ricordi.js';
+import { prepara } from './ricordi.js';
 
 const SCHERMATE = {
   '': home, aggiungi: selettore, fine: fineGiornata, impostazioni, esami, 'nuovo-esame': nuovoEsame, benvenuta,
-  messaggio, messaggi: rileggi,
+  ricordi,
 };
 const radice = document.getElementById('app');
 const parametri = new URLSearchParams(location.search);
@@ -50,8 +50,9 @@ const suIos = /iPhone|iPad|iPod/.test(navigator.userAgent)
 
 const app = {
   dati: null,
-  segreti: null, // contenuto cifrato del sito (messaggi), dopo la parola segreta
-  messaggi: [],
+  segreti: null, // contenuto cifrato del sito, dopo la parola segreta
+  chiave: null, // per decifrare le foto
+  ricordi: { foto: [], dediche: [] },
   suggerisciHome: suIos && !installata,
   ultimoProgresso: null,
   giornoMostrato: null,
@@ -97,9 +98,10 @@ async function leggiBusta() {
 async function sblocca(busta) {
   const salvata = localStorage.getItem(CHIAVE);
   if (!salvata) return false;
-  if (!busta) return true;
   try {
-    app.segreti = await decifra(busta, await importaChiave(salvata));
+    app.chiave = await importaChiave(salvata);
+    if (!busta) return true;
+    app.segreti = await decifra(busta, app.chiave);
     return true;
   } catch {
     localStorage.removeItem(CHIAVE); // parola cambiata: si richiede
@@ -124,6 +126,7 @@ async function avvia() {
           try {
             const chiave = await chiaveDaParola(busta, parola);
             app.segreti = await decifra(busta, chiave);
+            app.chiave = chiave;
             localStorage.setItem(CHIAVE, await esportaChiave(chiave));
             fatto();
             return true;
@@ -135,7 +138,8 @@ async function avvia() {
     });
   }
 
-  app.messaggi = prepara(app.segreti?.messaggi);
+  app.ricordi = prepara(app.segreti?.ricordi);
+  setTimeout(() => precarica(app.ricordi), 3000);
 
   // Prima volta: accoglienza, poi il primo esame.
   if (!app.dati.impostazioni.benvenuta && app.dati.pacchetti.length === 0) {

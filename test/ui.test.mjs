@@ -34,7 +34,7 @@ function finta(giorno = '2026-12-07') {
   aggiungiPacchetto(dati, pacchettoEsempio(giorno));
   attivaPacchetto(dati, 'esempio', adesso);
   preparaGiorno(dati, adesso);
-  const app = { dati, andato: null, messaggi: [],
+  const app = { dati, andato: null, ricordi: { foto: [], dediche: [] },
     vista: () => vista(dati, adesso),
     vai(n) { this.andato = n; },
     cambia(fn) { fn(dati, adesso); },
@@ -138,17 +138,26 @@ test('accoglienza: quattro passi, poi il nuovo esame', async () => {
   assert.equal(app.andato, 'nuovo-esame');
 });
 
-test('messaggi: card in home, lettura, rilettura', async () => {
-  const { default: messaggio, rileggi } = await import('../site/js/ui/messaggi.js');
-  const { prepara } = await import('../site/js/messaggi.js');
+test('fine giornata: chiudere mostra il ricordo della sera, poi album', async () => {
+  const { prepara } = await import('../site/js/ricordi.js');
+  const { default: ricordi } = await import('../site/js/ui/ricordi.js');
   const app = finta();
-  app.messaggi = prepara([{ quando: 'inizio', testo: 'Ciao amore' }, { quando: 'fine', testo: 'Bravissima' }]);
-  assert.ok(home(app).trova('messaggio per te'));
-  assert.equal(impostazioni(app).trova('Messaggi'), undefined);
-  assert.match(testo(messaggio(app)), /Ciao amore/);
-  const t = testo(home(app));
-  assert.match(t, /Un messaggio ti aspetta/);
-  assert.match(t, /si apre a programma finito/);
-  assert.ok(impostazioni(app).trova('Messaggi'));
-  assert.match(testo(rileggi(app)), /Ciao amore/);
+  app.ricordi = prepara({ foto: [], dediche: ['Sono fiero di te'] });
+  assert.equal(impostazioni(app).trova('Ricordi'), undefined);
+  fineGiornata(app).trova('Chiudi per oggi').clic();
+  assert.equal(app.vista().chiuso, true);
+  const s = fineGiornata(app); // giornata chiusa: la sera
+  assert.match(testo(s), /Sono fiero di te/);
+  assert.ok(s.trova('A domani'));
+  assert.ok(home(app).trova('Il ricordo di oggi'));
+  impostazioni(app).trova('Ricordi').clic();
+  assert.equal(app.andato, 'ricordi');
+  assert.match(testo(ricordi(app)), /Sono fiero di te/);
+});
+
+test('fine giornata senza ricordi: cuore e "A domani"', () => {
+  const app = finta();
+  fineGiornata(app).trova('Chiudi per oggi').clic();
+  assert.ok(fineGiornata(app).trova('A domani'));
+  assert.ok(home(app).trova('Chiudi per oggi'));
 });

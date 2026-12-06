@@ -1,0 +1,11 @@
+{
+  "dediche": [
+    "Sono fiero di te, sempre.",
+    "Un'altra giornata fatta. Ti amo.",
+    "Stasera niente libri: solo noi."
+  ],
+  "foto": [
+    "mare.jpg",
+    { "file": "roma.heic", "dedica": "Ti ricordi questa sera?\nIo sì, ogni giorno." }
+  ]
+}

@@ -1,5 +1,4 @@
 import { h, svg, icona, plurale } from './dom.js';
-import { cardMessaggio } from './messaggi.js';
 
 export default function home(app) {
   const v = app.vista();
@@ -21,9 +20,10 @@ export default function home(app) {
       v.rimanenti > 0 && !v.giornoEsame
         ? h('button', { class: 'bottone primario', onclick: () => app.vai('aggiungi') }, icona('piu'), 'Pagine lette')
         : null,
-      h('button', { class: 'bottone secondario', onclick: () => app.vai('fine') }, icona('luna'), 'Chiudi per oggi'),
+      v.chiuso && v.ricordo
+        ? h('button', { class: 'bottone secondario', onclick: () => app.vai('fine') }, icona('cuore'), 'Il ricordo di oggi')
+        : h('button', { class: 'bottone secondario', onclick: () => app.vai('fine') }, icona('luna'), 'Chiudi per oggi'),
     ),
-    cardMessaggio(app, v),
     h('section', { class: 'card' },
       h('ol', { class: 'percorso' }, v.percorso.map((c) =>
         h('li', { class: c.stato },

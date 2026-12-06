@@ -8,7 +8,7 @@ const radice = new URL('../site/', import.meta.url).pathname;
 function file(dir = radice) {
   return readdirSync(dir).flatMap((n) => {
     const p = join(dir, n);
-    return statSync(p).isDirectory() ? (n === 'vendor' ? [] : file(p)) : [p];
+    return statSync(p).isDirectory() ? (n === 'vendor' || n === 'ricordi' ? [] : file(p)) : [p];
   }).filter((p) => ['.html', '.js', '.css', '.webmanifest', '.json', '.png', '.svg'].includes(extname(p)));
 }
 

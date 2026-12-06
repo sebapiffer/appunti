@@ -49,10 +49,11 @@ Indirizzo: `https://sebapiffer.github.io/appunti/` (iPhone, Safari) e browser su
 - [ ] Ripasso: − / + (anche tenendo premuto); "Leggi i capitoli" → elenco con pagine modificabili → Fatto
 - [ ] Nessuna schermata ha testi di spiegazione superflui
 
-## Messaggi
-- [ ] `cp tools/messaggi-esempio.json privato/messaggi.json`, testi tuoi, `node tools/pubblica.mjs`, push
-- [ ] All'apertura con rete compare "C'è un messaggio per te"; toccandola si apre la lettera, "Grazie" torna alla home
-- [ ] Dopo la lettura la card dice "Un messaggio ti aspetta" con "si apre quando finisci «…»" (o simile)
-- [ ] Con l'occhio chiuso nessuna percentuale nel "si apre…"
-- [ ] Impostazioni → Messaggi: si rileggono quelli già aperti, con la data
-- [ ] Senza rete (modalità aereo) i messaggi già scaricati restano
+## Ricordi della sera
+- [ ] Foto in `privato/ricordi/`, `cp tools/ricordi-esempio.json privato/ricordi.json` con le tue dediche, `node tools/pubblica.mjs`, push
+- [ ] Nel repo su GitHub `site/data/ricordi/` contiene solo `.bin` illeggibili
+- [ ] Chiudi per oggi → la foto affiora (sfocata → nitida) con la dedica sotto, "A domani" torna alla home
+- [ ] In home il bottone diventa "Il ricordo di oggi" e riapre la stessa foto; il giorno dopo ne arriva un'altra, senza ripetizioni finché non le ha viste tutte
+- [ ] Foto verticali e orizzontali ben inquadrate nella cornice (e una HEIC dell'iPhone)
+- [ ] Impostazioni → Ricordi: le sere passate con data
+- [ ] Modalità aereo dopo un'apertura con rete: le foto si vedono lo stesso

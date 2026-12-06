@@ -1,6 +1,6 @@
 import { h, icona, testataInterna } from './dom.js';
 import { correggiPagina } from '../stato.js';
-import { messaggiLetti } from '../messaggi.js';
+import { album } from '../ricordi.js';
 
 export default function impostazioni(app) {
   const v = app.vista();
@@ -25,9 +25,9 @@ export default function impostazioni(app) {
   }
 
   sezioni.push(h('button', { class: 'bottone secondario', onclick: () => app.vai('esami') }, 'Esami'));
-  if (messaggiLetti(app.dati, app.messaggi ?? []).length) {
-    sezioni.push(h('button', { class: 'bottone secondario', onclick: () => app.vai('messaggi') },
-      icona('cuore'), 'Messaggi'));
+  if (album(app.dati).length) {
+    sezioni.push(h('button', { class: 'bottone secondario', onclick: () => app.vai('ricordi') },
+      icona('cuore'), 'Ricordi'));
   }
 
   return h('div', { class: 'schermata impostazioni' },

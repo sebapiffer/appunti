@@ -32,16 +32,18 @@ Lingua: tutto in italiano (UI, codice di dominio, commenti, messaggi di commit).
 ## Schermate
 - **Home**: anello di progresso verso l'esame, "N capitoli su M completati", pill,
   card "Oggi" (argomento corrente + barra del traguardo; numeri solo al tocco), percorso
-  per capitoli, card "Un messaggio ti aspetta — si apre quando…", "Aggiungi pagine",
-  "Chiudi per oggi" (sempre disponibile).
+  per capitoli, "Aggiungi pagine", "Chiudi per oggi" (sempre disponibile; a giornata chiusa
+  diventa "Il ricordo di oggi").
 - **Selettore**: numero grande, − / +, scorciatoie +5 / +10 / +20, pressione prolungata
   che accelera (pointer events, niente selezione/menu iOS), valore iniziale = ultimo usato,
   anteprima "Arrivi a pagina N, <argomento>".
 - **Fine giornata**: col traguardo "Per oggi hai fatto la tua parte. Puoi chiudere i libri.";
   senza, testo neutro sul fatto ("Oggi hai letto 8 pagine."). Campo facoltativo
-  "Cosa hai capito oggi?", calendario della settimana, "Chiudi per oggi".
-- **Messaggi**: messaggi dell'autore sbloccati a traguardi.
-- **Impostazioni** (discrete): correzione della pagina attuale, link a Esami.
+  "Cosa hai capito oggi?", calendario della settimana, "Chiudi per oggi". Chiudendo compare
+  **il ricordo della sera** (foto in cornice che affiora + dedica, "A domani"); a giornata chiusa
+  `#fine` mostra sempre quello.
+- **Ricordi** (`#ricordi`, da Impostazioni quando ce n'è almeno uno): le sere passate.
+- **Impostazioni** (discrete): correzione della pagina attuale, link a Esami e Ricordi.
 - **Esami** (`#esami`): elenco (in corso / più avanti / concluso); modifica di nome, data e
   **giorni di ripasso (per esame)**; "Inizia adesso"; elimina (con conferma).
 - **Nuovo esame** (`#nuovo-esame`), a passi con puntini: Appunti (tessere PDF e .md, basta una) →
@@ -106,7 +108,7 @@ Tutto lo stato è un unico oggetto JSON in `localStorage` (`archivio.js`, chiave
 iniziato}`, `voci {id, pacchetto, giorno, pagine, a?, ora, tipo: aggiunta|correzione}`,
 `giorni {pacchetto, giorno, traguardo, settimana, chiuso, nota}`, `settimane {pacchetto,
 settimana, inizio, ritmo}` (`inizio` = giorno in cui è stato fissato il ritmo),
-`messaggiStato {id, messaggio, letto}`, `impostazioni {nascondiNumeri, ultimoPasso}`.
+`ricordiVisti {foto[], dediche[]}`, `impostazioni {nascondiNumeri, ultimoPasso}`.
 - Logica in `site/js/stato.js`: funzioni pure su questo oggetto (preparaGiorno,
   aggiungiPagine, correggiPagina, chiudiGiorno, vista).
 - Se in futuro il formato cambia, adattare in silenzio i dati vecchi al caricamento
@@ -125,27 +127,30 @@ finisce nessun esame. Formato (lo stesso di `tools/titoli-pdf.mjs --json`):
 `id` stabile, `versione` crescente: l'aggiornamento cambia struttura/date ma non i
 progressi (pagina limitata ai nuovi bordi); il traguardo di oggi resta, il nuovo vale da domani.
 
-## Messaggi
-Sorgente in `privato/messaggi.json` (esempio da copiare: `tools/messaggi-esempio.json`):
-`[{quando, esame?, testo}]` con `quando` = `inizio` | `metà` | `fine` | `vigilia` | `capitolo N` |
-`N%` | `AAAA-MM-GG`. `esame` facoltativo, confrontato col nome in forma compatta (gli id degli
-esami nascono sul telefono). `\n` nel testo va a capo.
-- Aggiungere messaggi: modifica del file → `node tools/pubblica.mjs` (controlla e cifra) → push;
-  arrivano alla prossima apertura con rete.
-- Logica pura in `site/js/messaggi.js`: `prepara` (id = impronta di quando+esame+testo, o `id`
-  esplicito), `messaggiPerVista` → `{daLeggere, prossimo}`; senza `esame` un messaggio vale una
-  volta **per esame**, quelli con una data una volta sola. Il prossimo = primo chiuso nell'ordine del file.
-- `ui/messaggi.js`: card in home ("C'è un messaggio per te" → `#messaggio`, che lo segna letto;
-  oppure "Un messaggio ti aspetta" + "si apre quando…", senza numeri con l'occhio chiuso);
-  `#messaggi` per rileggere, dal bottone in Impostazioni (solo se ce n'è almeno uno letto).
-- Stato in `messaggiStato [{id: messaggio@esame | messaggio, messaggio, letto}]`.
+## Ricordi (foto e dediche)
+L'autore non sa cosa studierà lei: niente messaggi a traguardi, ma **un ricordo a sera**.
+- Sorgente: foto in `privato/ricordi/` (jpg, png, heic, webp) e `privato/ricordi.json`
+  `{ "dediche": [...], "foto": ["mare.jpg", {"file": "roma.heic", "dedica": "..."}] }`
+  (esempio: `tools/ricordi-esempio.json`; senza `foto` si prendono tutte le immagini della cartella).
+- `tools/pubblica.mjs`: ImageMagick (`convert`: 1200 px, `-auto-orient`, `-strip` → via EXIF e
+  GPS, JPEG 82) → AES-GCM con la chiave del bundle → `site/data/ricordi/<impronta>.bin`
+  (iv 12 byte + dati). Impronta = sha256(sale + foto ridotta): una foto già pubblicata non si
+  ricifra; quelle tolte dall'elenco si cancellano. Il bundle contiene `{ricordi: {foto: [{file,
+  dedica?}], dediche}, controllo}`.
+- App: `site/js/ricordi.js` (puro): `prepara`, `scegliRicordo` (a caso tra quelli non ancora
+  visti, poi si ricomincia; la foto con la sua dedica la porta con sé, altrimenti dedica a caso),
+  `album`. Il ricordo si sceglie a `chiudiGiorno` e si salva nel giorno (`giorni[].ricordo`):
+  resta quello per tutta la giornata. `ui/ricordi.js` scarica, decifra (`decifraByte`, chiave
+  in `app.chiave`) e mostra da un blob; dopo l'avvio precarica tutte le foto (le salva il SW,
+  così ci sono anche offline). Senza foto o senza rete: cuore al posto della foto.
+- `data/ricordi/` è escluso dalla lista `FILE` del service worker (si salva all'uso).
 
 ## Parola segreta e cifratura
 - Il repo è pubblico: **nulla di personale in chiaro**. Gli esami stanno solo sul telefono;
-  i messaggi vanno cifrati.
-- `tools/pubblica.mjs` legge `privato/segreto.txt` (e `privato/messaggi.json` se c'è),
+  foto e dediche vanno cifrate.
+- `tools/pubblica.mjs` legge `privato/segreto.txt` (e i ricordi, vedi sopra),
   deriva la chiave con PBKDF2-SHA256 (600k iterazioni) e cifra con AES-GCM
-  `{messaggi, controllo:"ok"}` → `site/data/dati.json` `{formato, salt, iter, iv, ct}`.
+  `{ricordi, controllo:"ok"}` e ogni foto → `site/data/dati.json` `{formato, salt, iter, iv, ct}`.
   **Riusa il salt del file esistente**, così la chiave salvata nell'app resta valida.
 - La parola si confronta senza spazi né maiuscole (`pulisciParola`).
 - L'app chiede la parola **una volta per installazione** e ricorda la chiave in
@@ -184,7 +189,7 @@ tools/ privato/ (gitignored) test/ tests.md
 ## Fasi
 0. CLAUDE.md + scheletro · 1. script titoli PDF · 2. nucleo logico (giorno, ritmo, pacchetti)
 · 3. home + selettore + fine giornata · ~~4. persistenza e backup~~ (tolta: demo semplice) · 5. PWA e pubblicazione
-· 6. esami dall'app + parola segreta + messaggi (fatti) · 7. rifiniture (icona compresa).
+· 6. esami dall'app + parola segreta + ricordi della sera (fatti) · 7. rifiniture (icona compresa).
 Appunti reali, PDF e parola segreta stanno solo in `privato/` (o sul telefono).
 La logica dei titoli vive in `site/js/titoli.js` e `site/js/pdf.js`; `tools/` li riusa.
 Prove a mano: `?esempio` al primo avvio carica un esame finto.

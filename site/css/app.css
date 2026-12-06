@@ -275,15 +275,17 @@ input[type="number"] { min-height: 56px; }
 .tessera .tenue { font-size: 13px; }
 .tessera.scelta { background: var(--accento-chiaro); box-shadow: none; color: var(--accento); }
 
-/* Messaggi */
-.messaggio { display: flex; align-items: center; gap: 14px; width: 100%; border: 0; text-align: left;
-  font: inherit; color: var(--inchiostro); }
-.messaggio > .icona { flex: none; width: 26px; height: 26px; color: var(--accento); }
-.messaggio .testo { display: flex; flex-direction: column; gap: 2px; }
-.messaggio small { font-size: 14px; }
-.messaggio.pronto { background: var(--accento-chiaro); color: var(--accento-testo); font-weight: 600;
-  cursor: pointer; min-height: 64px; }
-.testo-messaggio { font-family: var(--serif); font-size: 21px; line-height: 1.5; white-space: pre-line;
-  margin: 0; color: var(--inchiostro); }
-.lettera .testo-messaggio { font-size: 23px; max-width: 20em; }
-.messaggi .card { display: flex; flex-direction: column; gap: 10px; }
+/* Ricordi: la foto della sera */
+.sera { text-align: center; }
+.cornice { width: 100%; aspect-ratio: 4 / 5; border-radius: 22px; overflow: hidden; display: grid;
+  place-items: center; background: linear-gradient(160deg, var(--accento-chiaro), var(--traccia));
+  box-shadow: var(--ombra); }
+.cornice img { width: 100%; height: 100%; object-fit: cover; opacity: 0; transform: scale(1.04);
+  filter: blur(8px); transition: opacity 1.4s var(--morbido), transform 2.2s var(--morbido), filter 1.4s var(--morbido); }
+.cornice img.pronta { opacity: 1; transform: none; filter: none; }
+.dedica { font-family: var(--serif); font-style: italic; font-size: 22px; line-height: 1.45;
+  white-space: pre-line; margin: 4px 8px; color: var(--inchiostro); }
+.sera .dedica { animation: affiora 1.2s .6s var(--morbido) both; }
+@keyframes affiora { from { opacity: 0; transform: translateY(6px); } }
+.ricordi .ricordo { display: flex; flex-direction: column; gap: 12px; text-align: center; }
+.ricordi .dedica { font-size: 19px; }

@@ -21,11 +21,30 @@ export async function derivaChiave(parola, salt, iter = ITERAZIONI) {
 /** Cifra un oggetto. `salt` facoltativo: riusarlo tiene valida la chiave già salvata nell'app. */
 export async function cifra(oggetto, parola, { salt = null, iter = ITERAZIONI } = {}) {
   const sale = salt ?? crypto.getRandomValues(new Uint8Array(16));
+  return cifraConChiave(oggetto, await derivaChiave(parola, sale, iter), { salt: sale, iter });
+}
+
+/** Come `cifra`, con una chiave già derivata (si deriva una volta sola per tutte le foto). */
+export async function cifraConChiave(oggetto, chiave, { salt, iter }) {
   const iv = crypto.getRandomValues(new Uint8Array(12));
-  const chiave = await derivaChiave(parola, sale, iter);
   const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, chiave,
     testo.encode(JSON.stringify(oggetto)));
-  return { formato: 1, salt: aBase64(sale), iter, iv: aBase64(iv), ct: aBase64(ct) };
+  return { formato: 1, salt: aBase64(salt), iter, iv: aBase64(iv), ct: aBase64(ct) };
+}
+
+/** File binario (una foto) → iv (12 byte) + dati cifrati. */
+export async function cifraByte(byte, chiave) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, chiave, byte));
+  const uscita = new Uint8Array(12 + ct.length);
+  uscita.set(iv);
+  uscita.set(ct, 12);
+  return uscita;
+}
+
+export async function decifraByte(dati, chiave) {
+  const b = new Uint8Array(dati);
+  return crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12) }, chiave, b.slice(12));
 }
 
 export const chiaveDaParola = (busta, parola) => derivaChiave(parola, daBase64(busta.salt), busta.iter);

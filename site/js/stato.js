@@ -9,7 +9,7 @@ export const SCHEMA = 1;
 export function nuovoStato(ora) {
   return {
     meta: { schema: SCHEMA, creato: ora.toISOString() },
-    pacchetti: [], voci: [], giorni: [], settimane: [], messaggiStato: [],
+    pacchetti: [], voci: [], giorni: [], settimane: [], ricordiVisti: { foto: [], dediche: [] },
     impostazioni: { nascondiNumeri: false, ultimoPasso: 5 },
   };
 }
@@ -133,11 +133,13 @@ export function correggiPagina(dati, pagina, ora) {
     pagine: a - paginaAttuale(dati, p), a, ora: ora.toISOString(), tipo: 'correzione' });
 }
 
-export function chiudiGiorno(dati, nota, ora) {
+/** `scegli` (facoltativa) dà il ricordo della sera: si sceglie una volta sola per giorno. */
+export function chiudiGiorno(dati, nota, ora, scegli = null) {
   const p = pacchettoAttivo(dati);
   const g = trova(dati.giorni, p.id, 'giorno', chiaveGiorno(ora));
   g.chiuso = true;
   g.nota = (nota ?? '').trim();
+  if (!g.ricordo && scegli) g.ricordo = scegli();
 }
 
 let contatore = 0;
@@ -174,7 +176,7 @@ export function vista(dati, ora) {
   return {
     tipo: 'attivo', oggi, pacchetto: pk, attuale, fatteOggi, traguardo, raggiunto, completo,
     inRipasso, giornoEsame: oggi === pk.esame,
-    chiuso: giorno?.chiuso ?? false, nota: giorno?.nota ?? '',
+    chiuso: giorno?.chiuso ?? false, nota: giorno?.nota ?? '', ricordo: giorno?.ricordo ?? null,
     rimanenti: pk.pagine.ultima - attuale,
     progresso: progresso(pk, attuale),
     capitoliFatti: capitoliCompletati(pk, attuale),
