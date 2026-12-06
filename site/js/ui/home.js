@@ -7,6 +7,7 @@ export default function home(app) {
 
   return h('div', { class: 'schermata home' },
     testata(app, nascondi),
+    app.suggerisciHome ? suggerimentoHome() : null,
     h('section', { class: 'cima' },
       anello(app, v.progresso, v.completo, nascondi),
       h('h1', { class: 'nome' }, v.pacchetto.nome),
@@ -29,6 +30,13 @@ export default function home(app) {
           h('span', { class: 'testo' }, c.titolo)))),
     ),
   );
+}
+
+function suggerimentoHome() {
+  return h('section', { class: 'card suggerimento' },
+    h('p', {}, 'Per averla come app: tocca ', h('strong', {}, 'Condividi'), ', poi ',
+      h('strong', {}, 'Aggiungi alla schermata Home'), '.'),
+    h('p', { class: 'tenue' }, 'Aprila sempre dall\'icona: è lì che tiene i tuoi progressi.'));
 }
 
 function testata(app, nascondi) {

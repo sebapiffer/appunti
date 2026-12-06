@@ -1,0 +1,10 @@
+{
+  "name": "appunti",
+  "short_name": "appunti",
+  "lang": "it",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f5efe6",
+  "theme_color": "#f5efe6"
+}

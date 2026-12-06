@@ -9,7 +9,7 @@ function file(dir = radice) {
   return readdirSync(dir).flatMap((n) => {
     const p = join(dir, n);
     return statSync(p).isDirectory() ? (n === 'vendor' ? [] : file(p)) : [p];
-  }).filter((p) => ['.html', '.js', '.css', '.webmanifest', '.json'].includes(extname(p)));
+  }).filter((p) => ['.html', '.js', '.css', '.webmanifest', '.json', '.png', '.svg'].includes(extname(p)));
 }
 
 test('lessico vietato assente', () => {
@@ -27,4 +27,12 @@ test('nessun URL assoluto né richiesta a terzi', () => {
       .find((r) => assoluto.test(r) && !r.includes('www.w3.org/2000/svg'));
     assert.equal(riga, undefined, `${f}: ${riga}`);
   }
+});
+
+test('il service worker conosce tutti i file del sito', () => {
+  const sw = readFileSync(join(radice, 'sw.js'), 'utf8');
+  const lista = [...sw.slice(sw.indexOf('const FILE')).split('];')[0].matchAll(/'([^']+)'/g)].map((m) => m[1]);
+  const presenti = file().map((f) => f.slice(radice.length)).filter((f) => f !== 'sw.js').sort();
+  assert.deepEqual(lista.filter((f) => f !== './').sort(), presenti);
+  assert.ok(lista.includes('./'));
 });

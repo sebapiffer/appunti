@@ -28,8 +28,15 @@ function datiIniziali() {
   return dati;
 }
 
+// Su iPhone i dati di Safari e quelli dell'app sulla Home sono separati:
+// in Safari si suggerisce (con discrezione) di aggiungerla alla Home.
+const installata = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+const suIos = /iPhone|iPad|iPod/.test(navigator.userAgent)
+  || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
 const app = {
   dati: null,
+  suggerisciHome: suIos && !installata,
   ultimoProgresso: null,
   vista: () => vista(app.dati, ora()),
   vai(nome) {
@@ -70,6 +77,7 @@ async function avvia() {
     if (document.visibilityState === 'visible') mostra();
   });
   mostra();
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 
 avvia();

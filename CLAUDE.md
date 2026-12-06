@@ -73,8 +73,11 @@ Lingua: tutto in italiano (UI, codice di dominio, commenti, messaggi di commit).
 - Prove a mano su altri giorni: parametro `?oggi=AAAA-MM-GG` (gestito in `main.js`).
 - Pubblicazione: `.github/workflows/pages.yml` esegue `node --test` e pubblica `site/`
   (impostazione Pages: Source = GitHub Actions). Indirizzo: https://sebapiffer.github.io/appunti/
-- PWA installabile, offline. `sw.js` nella radice di `site/`,
-  precache versionato (VERSION e lista asset aggiornati da `tools/pubblica.mjs`), dati network-first.
+- PWA installabile, offline. `sw.js` nella radice di `site/`: precache della lista `FILE`
+  (un test verifica che contenga tutti i file di `site/`), poi **prima la rete** (attesa max 4 s)
+  e la copia salvata solo senza rete. Nessuna versione da aggiornare a mano.
+- Su iPhone in Safari (non installata) la home mostra un suggerimento discreto per
+  "Aggiungi alla schermata Home" (lo storage di Safari e dell'app sono separati).
 - Nessuna richiesta verso terzi.
 - iOS: lo storage di Safari e quello della web app installata sono separati → in Safari
   mostrare solo le istruzioni per "Aggiungi alla schermata Home".
@@ -131,7 +134,7 @@ In home solo il prossimo messaggio; il testo "si apre quando…" lo genera l'app
   (servono `npm install` e pdfjs; i test della radice girano solo su `test/`).
   Confronto in forma compatta (solo lettere e cifre): regge sillabazione e punteggiatura;
   tra più occorrenze preferisce quella a inizio riga.
-- `pubblica.mjs`: cifra il bundle e aggiorna VERSION/asset di `sw.js`.
+- `pubblica.mjs`: cifra il bundle.
 
 ## Struttura
 ```

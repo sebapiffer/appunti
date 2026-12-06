@@ -21,3 +21,10 @@ Indirizzo: `https://sebapiffer.github.io/appunti/` (iPhone, Safari) e browser su
 - [ ] Dark mode del telefono: colori caldi leggibili, nessun bianco abbagliante
 - [ ] Riduci movimento (Accessibilità): niente animazioni
 - [ ] Ricarica della pagina e riapertura dell'app: i dati restano
+
+## Fase 5 — app sulla Home e offline
+- [ ] iPhone, Safari: in home compare il suggerimento "Per averla come app…"
+- [ ] Condividi → Aggiungi alla schermata Home: l'icona si chiama "appunti", si apre a schermo intero (senza barra di Safari)
+- [ ] Dall'icona: il suggerimento non compare; i dati partono da zero (normale: sono separati da Safari)
+- [ ] Modalità aereo, poi riapertura dall'icona: l'app si apre e funziona
+- [ ] Dopo un push con una modifica visibile: con rete, la modifica compare alla riapertura

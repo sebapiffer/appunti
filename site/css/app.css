@@ -101,6 +101,9 @@ button { font: inherit; color: inherit; touch-action: manipulation; }
 .etichetta { font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: var(--tenue); }
 .tenue { color: var(--tenue); }
 
+.suggerimento { display: flex; flex-direction: column; gap: 6px; font-size: 15px;
+  background: var(--salvia-chiara); box-shadow: none; }
+
 /* Cima della home */
 .cima { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; padding-top: 4px; }
 .cima .nome { font-size: 24px; }
