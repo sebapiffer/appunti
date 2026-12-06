@@ -1,4 +1,4 @@
-import { h, icona } from './dom.js';
+import { h, icona, testataInterna } from './dom.js';
 import { dataEstesa } from '../giorno.js';
 import { attivaPacchetto, modificaEsame, eliminaEsame } from '../stato.js';
 
@@ -9,17 +9,13 @@ export default function esami(app) {
     (a.stato === 'attivo' ? -1 : b.stato === 'attivo' ? 1 : 0) || a.dati.esame.localeCompare(b.dati.esame));
 
   return h('div', { class: 'schermata esami' },
-    h('header', { class: 'testata' },
-      h('button', { class: 'tondo', 'aria-label': 'Torna alla home', onclick: () => app.vai('home') }, icona('torna')),
-      h('span', { class: 'titolo' }, 'Esami'),
-      h('span', { style: 'width:48px' })),
-    pacchetti.length ? null : h('p', { class: 'tenue' }, 'Ancora nessun esame.'),
+    testataInterna('Esami', () => app.vai('home')),
     pacchetti.map((p) => schedaEsame(app, p)),
-    h('button', { class: 'bottone primario', onclick: () => app.vai('nuovo-esame') }, 'Aggiungi un esame'));
+    h('button', { class: 'bottone primario', onclick: () => app.vai('nuovo-esame') }, icona('piu'), 'Nuovo esame'));
 }
 
 function schedaEsame(app, p) {
-  const { nome, esame, ripassoGiorni = 7, capitoli } = p.dati;
+  const { nome, esame, ripassoGiorni = 7 } = p.dati;
   const modulo = moduloModifica(app, p);
   modulo.hidden = true;
   const { oggi } = app.vista();
@@ -27,16 +23,15 @@ function schedaEsame(app, p) {
   return h('section', { class: 'card voce' },
     h('span', { class: 'etichetta' }, STATO[p.stato]),
     h('h2', { class: 'nome-esame' }, nome),
-    h('p', { class: 'tenue' }, `Esame: ${dataEstesa(esame)} · ripasso ${ripassoGiorni} ${ripassoGiorni === 1 ? 'giorno' : 'giorni'}`),
-    h('p', { class: 'tenue' }, `${capitoli.length} capitoli · pagine ${p.dati.pagine.prima}–${p.dati.pagine.ultima}`),
+    h('p', { class: 'tenue' }, `${dataEstesa(esame)} · ripasso ${ripassoGiorni} ${ripassoGiorni === 1 ? 'giorno' : 'giorni'}`),
     h('div', { class: 'riga-bottoni' },
       h('button', { class: 'bottone secondario', onclick: () => { modulo.hidden = !modulo.hidden; } }, 'Modifica'),
       p.stato === 'in_arrivo' && esame >= oggi
         ? h('button', { class: 'bottone secondario', onclick: () => {
           const inCorso = app.dati.pacchetti.find((x) => x.stato === 'attivo');
-          if (inCorso && !confirm(`Iniziare «${nome}»? «${inCorso.dati.nome}» passa tra gli esami più avanti, con i suoi progressi.`)) return;
+          if (inCorso && !confirm(`Iniziare «${nome}»? «${inCorso.dati.nome}» resta salvato.`)) return;
           app.cambia((d, ora) => attivaPacchetto(d, p.id, ora));
-        } }, 'Inizia adesso')
+        } }, 'Inizia')
         : null),
     modulo);
 }
@@ -49,11 +44,11 @@ function moduloModifica(app, p) {
   const esito = h('p', { class: 'avviso', 'aria-live': 'polite' });
 
   return h('div', { class: 'voce modifica' },
-    campo('Nome', nome), campo('Data dell\'esame', data), campo('Giorni di ripasso prima dell\'esame', ripasso),
+    campo('Nome', nome), campo('Data dell\'esame', data), campo('Giorni di ripasso', ripasso),
     h('button', { class: 'bottone primario', onclick: () => {
       const giorni = Number(ripasso.value);
       if (!nome.value.trim() || !/^\d{4}-\d{2}-\d{2}$/.test(data.value) || !(giorni >= 0 && giorni <= 60)) {
-        esito.textContent = 'Controlla nome, data e giorni di ripasso.';
+        esito.textContent = 'Controlla i campi.';
         return;
       }
       app.cambia((d) => modificaEsame(d, p.id,
@@ -62,7 +57,7 @@ function moduloModifica(app, p) {
     esito,
     h('button', { class: 'bottone leggero', onclick: () => {
       if (confirm(`Eliminare «${p.dati.nome}» e i suoi progressi?`)) app.cambia((d) => eliminaEsame(d, p.id));
-    } }, 'Elimina questo esame'));
+    } }, 'Elimina'));
 }
 
 export function campo(etichetta, input) {

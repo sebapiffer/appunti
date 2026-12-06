@@ -1,4 +1,5 @@
-import { h, icona, plurale } from './dom.js';
+import { h, icona, testataInterna, ripetitore } from './dom.js';
+import { puntini } from './benvenuta.js';
 import { campo } from './esami.js';
 import { titoliDaMarkdown, indiceDocumento, trovaPagine, scheletroPacchetto } from '../titoli.js';
 import { leggiPdf, caricaPdfjs } from '../pdf.js';
@@ -10,134 +11,166 @@ export function nomeDaFile(nome) {
   return nome.replace(/\.[^.]+$/, '').replace(/^\s*\d+[.)\s-]+/, '').replace(/\s*\([^)]*\)\s*$/, '').trim();
 }
 
+const dataValida = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s);
+
+/** Nuovo esame in quattro passi: appunti → esame → ripasso → capitoli. */
 export default function nuovoEsameSchermata(app) {
   const radice = h('div', { class: 'schermata nuovo-esame' });
-  const testata = h('header', { class: 'testata' },
-    h('button', { class: 'tondo', 'aria-label': 'Torna agli esami', onclick: () => app.vai('esami') }, icona('torna')),
-    h('span', { class: 'titolo' }, 'Nuovo esame'),
-    h('span', { style: 'width:48px' }));
+  let passo = 0;
+  let ripasso = 7;
+  let pacchetto = null;
+  let stimati = new Set();
 
-  // --- Modulo ---
+  // Elementi creati una volta: i valori restano passando da un passo all'altro.
   const fileMd = h('input', { type: 'file', id: 'file-md', class: 'nascosto',
     accept: '.md,.markdown,.txt,text/markdown,text/plain' });
   const filePdf = h('input', { type: 'file', id: 'file-pdf', class: 'nascosto', accept: '.pdf,application/pdf' });
-  const nomeMd = h('span', { class: 'tenue' }, 'Nessun file scelto');
-  const nomePdf = h('span', { class: 'tenue' }, 'Nessun file scelto');
   const nome = h('input', { type: 'text', id: 'nome', autocomplete: 'off' });
   const data = h('input', { type: 'date', id: 'data' });
-  const ripasso = h('input', { type: 'number', id: 'ripasso', inputmode: 'numeric', min: 0, max: 60, value: 7 });
   const pagine = h('input', { type: 'number', id: 'pagine', inputmode: 'numeric', min: 1 });
-  const campoPagine = campo('Quante pagine ha il PDF?', pagine);
-  const esito = h('p', { class: 'avviso', 'aria-live': 'polite' });
-  const leggi = h('button', { class: 'bottone primario', onclick: () => analizza() }, 'Leggi i capitoli');
+  const md = () => fileMd.files?.[0] ?? null;
+  const pdf = () => filePdf.files?.[0] ?? null;
 
   fileMd.addEventListener('change', () => {
-    const f = fileMd.files?.[0];
-    nomeMd.textContent = f ? f.name : 'Nessun file scelto';
-    if (f && !nome.value) nome.value = nomeDaFile(f.name);
+    if (md() && !nome.value) nome.value = nomeDaFile(md().name);
+    disegna();
   });
-  filePdf.addEventListener('change', () => {
-    const f = filePdf.files?.[0];
-    nomePdf.textContent = f ? f.name : 'Nessun file scelto';
-    campoPagine.hidden = Boolean(f);
-  });
+  filePdf.addEventListener('change', () => disegna());
 
-  const modulo = h('div', { class: 'schermata' }, testata,
-    h('p', { class: 'tenue' }, 'Scegli gli appunti esportati da Obsidian e il loro PDF: i capitoli e le pagine li trovo io.'),
-    h('section', { class: 'card voce' },
-      h('span', { class: 'etichetta' }, 'Appunti (.md)'),
-      h('label', { class: 'bottone secondario scelta', for: 'file-md' }, 'Scegli il file degli appunti'),
-      fileMd, nomeMd,
-      h('span', { class: 'etichetta' }, 'PDF degli appunti'),
-      h('label', { class: 'bottone secondario scelta', for: 'file-pdf' }, 'Scegli il PDF'),
-      filePdf, nomePdf),
-    h('section', { class: 'card voce' },
-      campo('Nome dell\'esame', nome), campo('Data dell\'esame', data),
-      campo('Giorni di ripasso prima dell\'esame', ripasso), campoPagine),
-    leggi, esito);
+  const PASSI = [
+    { titolo: 'Appunti', corpo: passoFile, pronto: () => Boolean(md()), azione: 'Avanti' },
+    { titolo: 'Esame', corpo: passoEsame, azione: 'Avanti',
+      pronto: () => nome.value.trim() && dataValida(data.value) && (pdf() || Number(pagine.value) >= 1) },
+    { titolo: 'Ripasso', corpo: passoRipasso, pronto: () => true, azione: 'Leggi i capitoli' },
+    { titolo: 'Capitoli', corpo: passoCapitoli, pronto: () => true, azione: 'Fatto' },
+  ];
 
-  async function analizza() {
-    esito.textContent = '';
-    const md = fileMd.files?.[0];
-    const pdf = filePdf.files?.[0];
-    const giorni = Number(ripasso.value);
-    if (!md) return void (esito.textContent = 'Scegli il file degli appunti (.md).');
-    if (!nome.value.trim()) return void (esito.textContent = 'Scrivi il nome dell\'esame.');
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(data.value)) return void (esito.textContent = 'Scegli la data dell\'esame.');
-    if (!(giorni >= 0 && giorni <= 60)) return void (esito.textContent = 'I giorni di ripasso vanno da 0 a 60.');
-    if (!pdf && !(Number(pagine.value) >= 1)) return void (esito.textContent = 'Senza PDF mi serve il numero di pagine.');
+  let avviso = null;
+  const torna = () => {
+    if (passo === 0) return app.vai(app.dati.pacchetti.length ? 'esami' : 'home');
+    passo -= 1;
+    disegna();
+  };
 
-    leggi.disabled = true;
-    leggi.textContent = pdf ? 'Leggo il PDF…' : 'Leggo gli appunti…';
+  function disegna(errore = '') {
+    const p = PASSI[passo];
+    const avanti = h('button', { class: 'bottone primario', disabled: !p.pronto(), onclick: () => vai(avanti) },
+      passo === 3 ? [icona('cuore', { piena: true }), p.azione] : p.azione);
+    const aggiorna = () => { avanti.disabled = !p.pronto(); };
+    radice.replaceChildren(
+      testataInterna(p.titolo, torna, passo ? 'Passo precedente' : 'Esci'),
+      puntini(PASSI.length, passo),
+      p.corpo(aggiorna),
+      avanti,
+      avviso = h('p', { class: 'avviso', 'aria-live': 'polite' }, errore));
+  }
+
+  async function vai(bottone) {
+    if (passo === 2) return leggi(bottone);
+    if (passo === 3) return salva();
+    passo += 1;
+    disegna();
+  }
+
+  function tessera(input, etichetta, file) {
+    return h('label', { class: `tessera${file ? ' scelta' : ''}`, for: input.id },
+      icona(file ? 'cuore' : 'file', { piena: Boolean(file) }),
+      h('span', { class: 'tessera-titolo' }, etichetta),
+      file ? h('span', { class: 'tenue' }, file.name) : null);
+  }
+
+  function passoFile() {
+    return h('div', { class: 'tessere' },
+      tessera(fileMd, 'Appunti .md', md()), fileMd,
+      tessera(filePdf, 'PDF', pdf()), filePdf);
+  }
+
+  function passoEsame(aggiorna) {
+    for (const el of [nome, data, pagine]) { el.oninput = aggiorna; el.onchange = aggiorna; }
+    return h('section', { class: 'card voce' },
+      campo('Nome', nome), campo('Data dell\'esame', data),
+      pdf() ? null : campo('Pagine del PDF', pagine));
+  }
+
+  function passoRipasso() {
+    const numero = h('output', { class: 'numero-grande' }, ripasso);
+    const unita = h('p', { class: 'sotto-numero' });
+    const meno = h('button', { class: 'passo', 'aria-label': 'Un giorno in meno' }, icona('meno'));
+    const piu = h('button', { class: 'passo', 'aria-label': 'Un giorno in più' }, icona('piu'));
+    const imposta = (n) => {
+      ripasso = Math.min(60, Math.max(0, n));
+      numero.textContent = ripasso;
+      unita.textContent = ripasso === 1 ? 'giorno di ripasso' : 'giorni di ripasso';
+      meno.disabled = ripasso <= 0;
+      piu.disabled = ripasso >= 60;
+    };
+    ripetitore(meno, (k) => imposta(ripasso - k));
+    ripetitore(piu, (k) => imposta(ripasso + k));
+    imposta(ripasso);
+    return h('div', {}, h('div', { class: 'contatore' }, meno, numero, piu), unita);
+  }
+
+  async function leggi(bottone) {
+    bottone.disabled = true;
+    bottone.textContent = '…';
     try {
-      const titoli = titoliDaMarkdown(await md.text(), { capitoli: 1, argomenti: 3 });
-      if (!titoli.titoli.some((t) => t.livello === 'capitolo')) {
-        throw new Error('Negli appunti non ho trovato capitoli (titoli che iniziano con un solo #).');
-      }
+      const titoli = titoliDaMarkdown(await md().text(), { capitoli: 1, argomenti: 3 });
+      if (!titoli.titoli.some((t) => t.livello === 'capitolo')) throw new Error('senza capitoli');
       let lettura = { pagine: null, segnalibri: [], numeroPagine: Math.round(Number(pagine.value)) };
-      if (pdf) lettura = await leggiPdf(await caricaPdfjs(), await pdf.arrayBuffer());
+      if (pdf()) lettura = await leggiPdf(await caricaPdfjs(), await pdf().arrayBuffer());
       const risultati = trovaPagine(titoli, {
         indice: lettura.pagine ? indiceDocumento(lettura.pagine) : null,
         segnalibri: lettura.segnalibri, numeroPagine: lettura.numeroPagine,
       });
-      const id = idEsame(app.dati, nome.value.trim());
-      const pacchetto = scheletroPacchetto(risultati, { numeroPagine: lettura.numeroPagine, id, nome: nome.value.trim() });
+      pacchetto = scheletroPacchetto(risultati,
+        { numeroPagine: lettura.numeroPagine, id: idEsame(app.dati, nome.value.trim()), nome: nome.value.trim() });
       pacchetto.esame = data.value;
-      pacchetto.ripassoGiorni = Math.round(giorni);
-      const stimati = new Set(risultati.filter((r) => r.livello === 'capitolo' && r.metodo === 'stima').map((r) => r.titolo));
-      radice.replaceChildren(anteprima(pacchetto, stimati, Boolean(pdf)));
+      pacchetto.ripassoGiorni = ripasso;
+      stimati = new Set(risultati.filter((r) => r.livello === 'capitolo' && r.metodo === 'stima').map((r) => r.titolo));
+      passo = 3;
+      disegna();
     } catch (e) {
-      esito.textContent = e.message?.startsWith('Negli appunti') ? e.message
-        : 'Non riesco a leggere i file. Controlla che siano gli appunti (.md) e il loro PDF.';
-      leggi.disabled = false;
-      leggi.textContent = 'Leggi i capitoli';
+      disegna(e.message === 'senza capitoli'
+        ? 'Negli appunti non trovo titoli con un solo #.'
+        : 'Non riesco a leggere questi file.');
     }
   }
 
-  function anteprima(pacchetto, stimati, conPdf) {
-    const campiPagina = pacchetto.capitoli.map((c, i) =>
-      h('input', { type: 'number', inputmode: 'numeric', class: 'pagina-capitolo', id: `cap-${i}`,
-        min: 1, max: pacchetto.pagine.ultima, value: c.pagina, 'aria-label': `Pagina di ${c.titolo}` }));
-    const ultima = h('input', { type: 'number', inputmode: 'numeric', id: 'ultima', min: 1, value: pacchetto.pagine.ultima });
-    const avviso = h('p', { class: 'avviso', 'aria-live': 'polite' });
-
-    function salva() {
-      const p = structuredClone(pacchetto);
-      p.pagine.ultima = Math.round(Number(ultima.value));
-      p.capitoli.forEach((c, i) => {
-        c.pagina = Math.round(Number(campiPagina[i].value));
-        const fine = p.capitoli[i + 1] ? Number(campiPagina[i + 1].value) : p.pagine.ultima;
-        let prec = c.pagina;
-        for (const a of c.argomenti) { a.pagina = Math.min(Math.max(a.pagina, prec), Math.max(prec, fine)); prec = a.pagina; }
-      });
-      p.pagine.prima = p.capitoli[0].pagina;
-      if (valida(p).length) {
-        avviso.textContent = 'Le pagine dei capitoli vanno in ordine crescente, entro l\'ultima pagina.';
-        return;
-      }
-      app.cambia((d, ora) => nuovoEsame(d, p, ora), { senzaRidisegno: true });
-      app.vai(app.dati.pacchetti.find((x) => x.id === p.id).stato === 'attivo' ? 'home' : 'esami');
-    }
-
-    return h('div', { class: 'schermata' },
-      h('header', { class: 'testata' },
-        h('button', { class: 'tondo', 'aria-label': 'Torna al modulo', onclick: () => radice.replaceChildren(modulo) }, icona('torna')),
-        h('span', { class: 'titolo' }, pacchetto.nome),
-        h('span', { style: 'width:48px' })),
-      h('p', { class: 'tenue' }, `Ho trovato ${plurale(pacchetto.capitoli.length, 'capitolo', 'capitoli')}. ` +
-        (conPdf ? 'Controlla le pagine e correggi quelle che non tornano.'
-          : 'Senza PDF le pagine sono stimate: correggile se le conosci.')),
+  let campiPagina = [];
+  let ultima = null;
+  function passoCapitoli() {
+    campiPagina = pacchetto.capitoli.map((c, i) =>
+      h('input', { type: 'number', inputmode: 'numeric', id: `cap-${i}`, min: 1, max: pacchetto.pagine.ultima,
+        value: c.pagina, 'aria-label': `Pagina di ${c.titolo}` }));
+    ultima = h('input', { type: 'number', inputmode: 'numeric', id: 'ultima', min: 1, value: pacchetto.pagine.ultima });
+    return h('div', { class: 'voce' },
       h('section', { class: 'card' },
         h('ol', { class: 'elenco-capitoli' }, pacchetto.capitoli.map((c, i) =>
           h('li', {},
             h('span', { class: 'testo' }, c.titolo,
-              stimati.has(c.titolo) && conPdf ? h('small', { class: 'tenue' }, 'pagina stimata') : null),
+              stimati.has(c.titolo) && pdf() ? h('small', { class: 'tenue' }, 'pagina stimata') : null),
             campiPagina[i])))),
-      h('section', { class: 'card voce' }, campo('Ultima pagina del programma', ultima)),
-      h('button', { class: 'bottone primario', onclick: salva }, 'Salva l\'esame'),
-      avviso);
+      h('section', { class: 'card voce' }, campo('Ultima pagina', ultima)));
   }
 
-  radice.replaceChildren(modulo);
+  function salva() {
+    const p = structuredClone(pacchetto);
+    p.pagine.ultima = Math.round(Number(ultima.value));
+    p.capitoli.forEach((c, i) => {
+      c.pagina = Math.round(Number(campiPagina[i].value));
+      const fine = p.capitoli[i + 1] ? Number(campiPagina[i + 1].value) : p.pagine.ultima;
+      let prec = c.pagina;
+      for (const a of c.argomenti) { a.pagina = Math.min(Math.max(a.pagina, prec), Math.max(prec, fine)); prec = a.pagina; }
+    });
+    p.pagine.prima = p.capitoli[0].pagina;
+    if (valida(p).length) {
+      avviso.textContent = 'Le pagine vanno in ordine crescente.';
+      return;
+    }
+    app.cambia((d, ora) => nuovoEsame(d, p, ora), { senzaRidisegno: true });
+    app.vai(app.dati.pacchetti.find((x) => x.id === p.id).stato === 'attivo' ? 'home' : 'esami');
+  }
+
+  disegna();
   return radice;
 }

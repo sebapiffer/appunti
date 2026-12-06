@@ -1,9 +1,9 @@
-import { h } from './dom.js';
+import { h, icona } from './dom.js';
 
 /** Parola segreta, chiesta una volta sola. `entra(parola)` risolve true se è giusta. */
 export default function blocco({ entra }) {
-  const campo = h('input', { type: 'password', id: 'parola', autocomplete: 'off',
-    autocapitalize: 'none', autocorrect: 'off', spellcheck: 'false', enterkeyhint: 'go' });
+  const campo = h('input', { type: 'password', id: 'parola', autocomplete: 'off', placeholder: 'Parola segreta',
+    'aria-label': 'Parola segreta', autocapitalize: 'none', autocorrect: 'off', spellcheck: 'false', enterkeyhint: 'go' });
   const esito = h('p', { class: 'avviso', 'aria-live': 'polite' });
   const bottone = h('button', { class: 'bottone primario', type: 'submit' }, 'Entra');
 
@@ -11,22 +11,19 @@ export default function blocco({ entra }) {
     e.preventDefault();
     if (!campo.value.trim()) return;
     bottone.disabled = true;
-    bottone.textContent = 'Un momento…';
+    bottone.textContent = '…';
     esito.textContent = '';
-    const giusta = await entra(campo.value);
-    if (!giusta) {
+    if (!(await entra(campo.value))) {
       bottone.disabled = false;
       bottone.textContent = 'Entra';
-      esito.textContent = 'Non è la parola giusta. Riprova con calma.';
+      esito.textContent = 'Non è questa. Riprova.';
       campo.select();
     }
   }
 
-  return h('div', { class: 'schermata blocco' },
-    h('div', { class: 'cima' },
-      h('h1', { class: 'nome' }, 'appunti'),
-      h('p', { class: 'tenue' }, 'Scrivi la parola segreta. Te la chiederò solo questa volta.')),
-    h('form', { class: 'voce', onsubmit: invia },
-      h('label', { class: 'etichetta', for: 'parola' }, 'Parola segreta'),
-      campo, bottone, esito));
+  return h('div', { class: 'schermata benvenuta' },
+    h('div', { class: 'diapositiva' },
+      h('div', { class: 'cuore-grande' }, icona('cuore', { piena: true })),
+      h('h1', {}, 'appunti')),
+    h('form', { class: 'voce', onsubmit: invia }, campo, bottone, esito));
 }

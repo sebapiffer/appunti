@@ -21,6 +21,7 @@ const FILE = [
   'js/ritmo.js',
   'js/stato.js',
   'js/titoli.js',
+  'js/ui/benvenuta.js',
   'js/ui/blocco.js',
   'js/ui/dom.js',
   'js/ui/esami.js',

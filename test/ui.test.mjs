@@ -6,7 +6,7 @@ class Nodo {
   constructor(tag) { this.tag = tag; this.figli = []; this.attr = {}; this.eventi = {}; this.style = {}; this.className = ''; this._testo = null; this.disabled = false; this.value = ''; }
   append(...f) { for (const x of f) this.figli.push(typeof x === 'string' ? new Testo(x) : x); }
   replaceChildren(...f) { this.figli = []; this._testo = null; this.append(...f); }
-  setAttribute(k, v) { this.attr[k] = String(v); }
+  setAttribute(k, v) { this.attr[k] = String(v); if (k === 'disabled' || k === 'hidden') this[k] = true; }
   addEventListener(e, fn) { (this.eventi[e] ??= []).push(fn); }
   set textContent(t) { this.figli = [new Testo(String(t))]; }
   get textContent() { return this.figli.map((f) => f.textContent).join(''); }
@@ -51,7 +51,7 @@ test('home: nome, capitoli, pill, percorso', () => {
   const app = finta();
   const t = testo(home(app));
   assert.match(t, /Esame di prova/);
-  assert.match(t, /0 capitoli su 8 completati/);
+  assert.match(t, /0 capitoli su 8/);
   assert.match(t, /Sei in linea/);
   assert.match(t, /1\. Nozione/);
 });
@@ -65,7 +65,7 @@ test('selettore → aggiunta → home e fine giornata col traguardo', () => {
   assert.equal(app.andato, 'home');
   assert.equal(app.vista().attuale, 15);
   assert.equal(app.dati.impostazioni.ultimoPasso, 15);
-  assert.match(testo(home(app)), /Traguardo di oggi raggiunto/);
+  assert.match(testo(home(app)), /Fatto per oggi/);
   const f = fineGiornata(app);
   assert.match(testo(f), /Per oggi hai fatto la tua parte/);
   f.trova('Chiudi per oggi').clic();
@@ -97,7 +97,7 @@ test('programma completo ed esame passato', () => {
   app.cambia((d, o) => { d.voci.push({ id: 'x', pacchetto: 'esempio', giorno: '2026-12-07', pagine: 240, ora: o.toISOString(), tipo: 'aggiunta' }); });
   assert.match(testo(home(app)), /Hai completato tutto il programma/);
   app.impostaOra(new Date(2027, 1, 20, 10));
-  assert.match(testo(home(app)), /Esame concluso/);
+  assert.match(testo(home(app)), /Esame di prova: fatto/);
 });
 
 test('esami: elenco, nuovo esame, nome dal file', async () => {
@@ -108,17 +108,31 @@ test('esami: elenco, nuovo esame, nome dal file', async () => {
   assert.match(t, /In corso/);
   assert.match(t, /Esame di prova/);
   assert.match(t, /ripasso 7 giorni/);
-  assert.match(testo(nuovo(app)), /Leggi i capitoli/);
+  const n = nuovo(app);
+  assert.match(testo(n), /Appunti \.md/);
+  assert.equal(n.trova('Avanti').disabled, true); // finché non c'è il file
   assert.equal(nomeDaFile('07. Singoli contratti (ridotto).md'), 'Singoli contratti');
 });
 
 test('home al primo avvio: invito ad aggiungere un esame', async () => {
   const app = finta();
   app.dati.pacchetti = [];
-  assert.match(testo(home(app)), /aggiungi il tuo esame/);
+  assert.ok(home(app).trova('Nuovo esame'));
 });
 
 test('parola segreta: schermata', async () => {
   const { default: blocco } = await import('../site/js/ui/blocco.js');
-  assert.match(testo(blocco({ entra: async () => true })), /parola segreta/i);
+  assert.ok(blocco({ entra: async () => true }).trova('Entra'));
+});
+
+test('accoglienza: quattro passi, poi il nuovo esame', async () => {
+  const { default: benvenuta } = await import('../site/js/ui/benvenuta.js');
+  const app = finta();
+  const b = benvenuta(app);
+  assert.match(testo(b), /Benvenuta/);
+  for (let i = 0; i < 3; i++) b.trova('Avanti').clic();
+  assert.match(testo(b), /occhio/);
+  b.trova('Iniziamo').clic();
+  assert.equal(app.dati.impostazioni.benvenuta, true);
+  assert.equal(app.andato, 'nuovo-esame');
 });

@@ -23,8 +23,11 @@ Lingua: tutto in italiano (UI, codice di dominio, commenti, messaggi di commit).
 - Pill solo "Sei in linea" / "Sei in anticipo"; sotto soglia nessuna pill.
 - Calendario settimanale senza evidenziare i giorni vuoti.
 - Icona occhio che nasconde tutti i numeri (persistente).
-- Palette calda poco satura, accento verde salvia, dark mode da sistema, animazioni
+- Palette **affettuosa**: crema rosata, accento rosa antico con sfumatura pesca (anello,
+  barra, calendario), cuori pieni come segno di "fatto"; dark mode da sistema; animazioni
   morbide (rispettare `prefers-reduced-motion`), target di tocco ≥ 48 px.
+- **Testo minimo, niente spiegazioni nell'app**: tutto si spiega una volta nell'accoglienza;
+  poi etichette brevi, icone + parola sui bottoni, domande come titoli dei passi.
 
 ## Schermate
 - **Home**: anello di progresso verso l'esame, "N capitoli su M completati", pill,
@@ -41,11 +44,16 @@ Lingua: tutto in italiano (UI, codice di dominio, commenti, messaggi di commit).
 - **Impostazioni** (discrete): correzione della pagina attuale, link a Esami.
 - **Esami** (`#esami`): elenco (in corso / più avanti / concluso); modifica di nome, data e
   **giorni di ripasso (per esame)**; "Inizia adesso"; elimina (con conferma).
-- **Nuovo esame** (`#nuovo-esame`): lei sceglie il `.md` e il PDF dal telefono, nome, data,
-  giorni di ripasso; l'app trova le pagine dei capitoli (stessa logica dello script, pdfjs
+- **Nuovo esame** (`#nuovo-esame`), a passi con puntini: Appunti (tessere .md e PDF) →
+  Esame (nome dal file, data) → Ripasso (− N +) → Capitoli; l'app trova le pagine dei capitoli (stessa logica dello script, pdfjs
   da `site/vendor/pdfjs/`, caricato solo qui) e mostra un'anteprima con le pagine modificabili.
   Senza PDF chiede il numero di pagine e stima. Il primo esame diventa quello in corso.
 - **Parola segreta** (`ui/blocco.js`): al primo avvio, prima di tutto il resto.
+- **Accoglienza** (`ui/benvenuta.js`, `#benvenuta`, solo se `impostazioni.benvenuta` non c'è
+  e non ci sono esami): 4 schermate brevi che mostrano copie dei bottoni veri (Pagine lette,
+  Chiudi per oggi, occhio), poi il Nuovo esame. Su iPhone in Safari, prima ancora, la
+  schermata "aggiungi alla Home" (3 passi con icone, "Continua nel browser" discreto).
+- Ordine all'avvio: [Safari iOS → Home] → parola segreta → accoglienza → nuovo esame → home.
 
 ## Decisioni di dominio
 - Un PDF per esame; le pagine sono le **pagine del PDF** (1-based).
@@ -83,8 +91,6 @@ Lingua: tutto in italiano (UI, codice di dominio, commenti, messaggi di commit).
 - PWA installabile, offline. `sw.js` nella radice di `site/`: precache della lista `FILE`
   (un test verifica che contenga tutti i file di `site/`), poi **prima la rete** (attesa max 4 s)
   e la copia salvata solo senza rete. Nessuna versione da aggiornare a mano.
-- Su iPhone in Safari (non installata) la home mostra un suggerimento discreto per
-  "Aggiungi alla schermata Home" (lo storage di Safari e dell'app sono separati).
 - Nessuna richiesta verso terzi.
 - iOS: lo storage di Safari e quello della web app installata sono separati → in Safari
   mostrare solo le istruzioni per "Aggiungi alla schermata Home".

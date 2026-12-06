@@ -1,4 +1,4 @@
-import { h, icona, plurale } from './dom.js';
+import { h, icona, plurale, ripetitore, testataInterna } from './dom.js';
 import { posizione } from '../pacchetti.js';
 import { aggiungiPagine } from '../stato.js';
 
@@ -41,43 +41,11 @@ export default function selettore(app) {
   imposta(valore);
 
   return h('div', { class: 'schermata selettore' },
-    h('header', { class: 'testata' },
-      h('button', { class: 'tondo', 'aria-label': 'Torna alla home', onclick: () => app.vai('home') }, icona('torna')),
-      h('span', { class: 'titolo' }, 'Aggiungi pagine'),
-      h('span', { style: 'width:48px' })),
+    testataInterna('Pagine lette', () => app.vai('home')),
     h('div', { class: 'contatore' }, meno, numero, piu),
     unita,
     h('div', { class: 'scorciatoie' }, scorciatoie),
     anteprima,
     conferma,
   );
-}
-
-/**
- * Pressione prolungata che accelera, con pointer events.
- * Il primo passo è immediato; poi si ripete sempre più in fretta, e dopo un po' va di 5 in 5.
- */
-function ripetitore(bottone, passo) {
-  let timer = null;
-  const ferma = () => { clearTimeout(timer); timer = null; };
-
-  bottone.addEventListener('pointerdown', (e) => {
-    if (bottone.disabled) return;
-    e.preventDefault();
-    bottone.setPointerCapture?.(e.pointerId);
-    let giri = 0;
-    passo(1);
-    const giro = () => {
-      giri += 1;
-      passo(giri > 20 ? 5 : 1);
-      if (bottone.disabled) return ferma();
-      timer = setTimeout(giro, Math.max(45, 160 - giri * 8));
-    };
-    timer = setTimeout(giro, 420);
-  });
-  for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) bottone.addEventListener(ev, ferma);
-  bottone.addEventListener('contextmenu', (e) => e.preventDefault());
-  bottone.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); passo(1); }
-  });
 }

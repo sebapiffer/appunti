@@ -11,8 +11,11 @@ import impostazioni from './ui/impostazioni.js';
 import esami from './ui/esami.js';
 import nuovoEsame from './ui/nuovo-esame.js';
 import blocco from './ui/blocco.js';
+import benvenuta, { installa } from './ui/benvenuta.js';
 
-const SCHERMATE = { '': home, aggiungi: selettore, fine: fineGiornata, impostazioni, esami, 'nuovo-esame': nuovoEsame };
+const SCHERMATE = {
+  '': home, aggiungi: selettore, fine: fineGiornata, impostazioni, esami, 'nuovo-esame': nuovoEsame, benvenuta,
+};
 const radice = document.getElementById('app');
 const parametri = new URLSearchParams(location.search);
 
@@ -37,7 +40,7 @@ function datiIniziali() {
 }
 
 // Su iPhone i dati di Safari e quelli dell'app sulla Home sono separati:
-// in Safari si suggerisce (con discrezione) di aggiungerla alla Home.
+// in Safari, prima di tutto, si mostra come aggiungerla alla Home.
 const installata = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
 const suIos = /iPhone|iPad|iPod/.test(navigator.userAgent)
   || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -102,6 +105,12 @@ async function sblocca(busta) {
 
 async function avvia() {
   app.dati = (await carica()) ?? datiIniziali();
+  if (app.suggerisciHome && !sessionStorage.getItem('appunti:browser')) {
+    await new Promise((fatto) => radice.replaceChildren(installa(() => {
+      sessionStorage.setItem('appunti:browser', '1');
+      fatto();
+    })));
+  }
   const busta = await leggiBusta();
   if (!(await sblocca(busta))) {
     await new Promise((fatto) => {
@@ -122,6 +131,10 @@ async function avvia() {
     });
   }
 
+  // Prima volta: accoglienza, poi il primo esame.
+  if (!app.dati.impostazioni.benvenuta && app.dati.pacchetti.length === 0) {
+    history.replaceState(null, '', '#benvenuta');
+  }
   window.addEventListener('hashchange', mostra);
   // Al ritorno nell'app ridisegna solo se nel frattempo è cambiato il giorno (dopo le 04:00).
   document.addEventListener('visibilitychange', () => {

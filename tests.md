@@ -39,3 +39,11 @@ Indirizzo: `https://sebapiffer.github.io/appunti/` (iPhone, Safari) e browser su
 - [ ] Senza PDF: chiede il numero di pagine e stima
 - [ ] Esami: modifica della data e dei giorni di ripasso; aggiunta di un secondo esame ("Più avanti"), "Inizia adesso", eliminazione
 - [ ] Modalità aereo: l'app si apre (la parola non viene richiesta)
+
+## Estetica e accoglienza
+- [ ] Colori: crema rosata, rosa antico, anello e barra in sfumatura pesca→rosa; leggibili in dark mode
+- [ ] iPhone in Safari: prima schermata con i 3 passi per la Home; "Continua nel browser" porta avanti
+- [ ] Dall'icona, prima volta: parola segreta → 4 schermate di benvenuto (puntini, Avanti, Iniziamo) → Nuovo esame
+- [ ] Nuovo esame a passi: le tessere .md/PDF diventano rosa col nome del file; Avanti si attiva solo quando serve; la freccia torna al passo prima senza perdere i dati
+- [ ] Ripasso: − / + (anche tenendo premuto); "Leggi i capitoli" → elenco con pagine modificabili → Fatto
+- [ ] Nessuna schermata ha testi di spiegazione superflui
