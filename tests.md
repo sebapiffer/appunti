@@ -51,8 +51,10 @@ Indirizzo: `https://sebapiffer.github.io/appunti/` (iPhone, Safari) e browser su
 
 ## Ricordi: dediche la sera, foto a esame concluso
 - [ ] Nel repo su GitHub `site/data/ricordi/` contiene solo `.bin` illeggibili
-- [ ] Chiudi per oggi → il cuore batte e affiora la dedica, "A domani" torna alla home
-- [ ] Tornata in home: al posto della card Oggi c'è la dedica (cuore + corsivo), "Chiudi per oggi" non c'è più, "Pagine lette" sì
+- [ ] Chiudi per oggi → si torna in home, ma svuotata: al centro anello, nome, capitoli (e pill), poi il cuore batte e affiora la dedica
+- [ ] Home a giornata chiusa: niente card Oggi, percorso né "Chiudi per oggi"; "Pagine lette" solo come link discreto in basso
+- [ ] Senza dediche (o senza rete) al posto della dedica c'è la frase sul fatto ("Per oggi hai fatto la tua parte…")
+- [ ] Con l'occhio chiuso la sera non mostra numeri (cuore nell'anello, niente capitoli)
 - [ ] La dedica resta anche dopo mezzanotte; alle 05:00 torna la card Oggi e la sera dopo arriva un'altra dedica, senza ripetizioni finché non le ha viste tutte
 - [ ] Pagine segnate tra mezzanotte e le 05:00 contano per il giorno prima
 - [ ] Esame concluso (prova con `?oggi=` il giorno dopo la data dell'esame): home "<nome>: fatto." con una foto che affiora; ricaricando resta la stessa

@@ -2,7 +2,6 @@ import { h, icona, plurale, testataInterna } from './dom.js';
 import { inizialeGiorno } from '../giorno.js';
 import { chiudiGiorno } from '../stato.js';
 import { scegliRicordo } from '../ricordi.js';
-import { sera } from './ricordi.js';
 
 export function messaggioFine(v) {
   if (v.completo) return 'Hai completato tutto il programma.';
@@ -18,8 +17,8 @@ export function messaggioFine(v) {
 export default function fineGiornata(app) {
   const v = app.vista();
   if (v.tipo !== 'attivo') { app.vai('home'); return h('div'); }
-  // Giornata già chiusa: il ricordo della sera.
-  if (v.chiuso) return sera(app, v.ricordo);
+  // Giornata già chiusa: la sera sta in home.
+  if (v.chiuso) { app.vai('home'); return h('div'); }
 
   const nota = h('textarea', { id: 'nota', rows: 3 });
   nota.value = v.nota;
@@ -35,7 +34,11 @@ export default function fineGiornata(app) {
           h('span', {}, inizialeGiorno(g.giorno)),
           h('span', { class: 'segno', 'aria-hidden': 'true' }))))),
     h('button', { class: 'bottone primario',
-      onclick: () => app.cambia((d, ora) => chiudiGiorno(d, nota.value, ora, () => scegliRicordo(d, app.ricordi))) },
+      onclick: () => {
+        app.cambia((d, ora) => chiudiGiorno(d, nota.value, ora, () => scegliRicordo(d, app.ricordi)),
+          { senzaRidisegno: true });
+        app.vai('home');
+      } },
     icona('luna'), 'Chiudi per oggi'),
   );
 }

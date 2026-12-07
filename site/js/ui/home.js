@@ -1,31 +1,23 @@
 import { h, svg, icona, plurale } from './dom.js';
 import { cornice } from './ricordi.js';
 import { fotoDiEsame } from '../ricordi.js';
+import { messaggioFine } from './fine-giornata.js';
 
 export default function home(app) {
   const v = app.vista();
   if (v.tipo === 'nessuno') return senzaEsame(app, v);
   const nascondi = v.impostazioni.nascondiNumeri;
+  if (v.chiuso) return serata(app, v, nascondi);
 
   return h('div', { class: 'schermata home' },
     testata(app, nascondi),
-    h('section', { class: 'cima' },
-      anello(app, v.progresso, v.completo, nascondi),
-      h('h1', { class: 'nome' }, v.pacchetto.nome),
-      nascondi ? null : h('p', { class: 'tenue' },
-        `${v.capitoliFatti} ${v.capitoliFatti === 1 ? 'capitolo' : 'capitoli'} su ${v.capitoliTotali}`),
-      v.pill ? h('span', { class: 'pill' }, icona('cuore', { piena: true }),
-        v.pill === 'anticipo' ? 'Sei in anticipo' : 'Sei in linea') : null,
-    ),
-    // Giornata chiusa: al posto della card Oggi, la dedica della sera.
-    v.chiuso && v.ricordo?.dedica ? cardDedica(v.ricordo.dedica) : cardOggi(v, nascondi),
+    cima(app, v, nascondi),
+    cardOggi(v, nascondi),
     h('div', { class: 'azioni' },
-      v.rimanenti > 0 && !v.giornoEsame
+      puoAggiungere(v)
         ? h('button', { class: 'bottone primario', onclick: () => app.vai('aggiungi') }, icona('piu'), 'Pagine lette')
         : null,
-      v.chiuso && v.ricordo?.dedica
-        ? null
-        : h('button', { class: 'bottone secondario', onclick: () => app.vai('fine') }, icona('luna'), 'Chiudi per oggi'),
+      h('button', { class: 'bottone secondario', onclick: () => app.vai('fine') }, icona('luna'), 'Chiudi per oggi'),
     ),
     h('section', { class: 'card' },
       h('ol', { class: 'percorso' }, v.percorso.map((c) =>
@@ -34,6 +26,35 @@ export default function home(app) {
           h('span', { class: 'testo' }, c.titolo)))),
     ),
   );
+}
+
+const puoAggiungere = (v) => v.rimanenti > 0 && !v.giornoEsame;
+
+function cima(app, v, nascondi) {
+  return h('section', { class: 'cima' },
+    anello(app, v.progresso, v.completo, nascondi),
+    h('h1', { class: 'nome' }, v.pacchetto.nome),
+    nascondi ? null : h('p', { class: 'tenue' },
+      `${v.capitoliFatti} ${v.capitoliFatti === 1 ? 'capitolo' : 'capitoli'} su ${v.capitoliTotali}`),
+    v.pill ? h('span', { class: 'pill' }, icona('cuore', { piena: true }),
+      v.pill === 'anticipo' ? 'Sei in anticipo' : 'Sei in linea') : null);
+}
+
+/**
+ * Giornata chiusa (fino alle 05:00): la pagina si svuota. Restano solo i progressi
+ * e la frase della sera (la dedica, o il fatto del giorno); "Pagine lette" in disparte.
+ */
+function serata(app, v, nascondi) {
+  return h('div', { class: 'schermata home serata' },
+    testata(app, nascondi),
+    h('div', { class: 'centro-sera' },
+      cima(app, v, nascondi),
+      h('div', { class: 'frase-sera' },
+        h('span', { class: 'battito' }, icona('cuore', { piena: true })),
+        h('p', { class: 'dedica' }, v.ricordo?.dedica ?? messaggioFine(v)))),
+    puoAggiungere(v)
+      ? h('button', { class: 'bottone leggero', onclick: () => app.vai('aggiungi') }, icona('piu'), 'Pagine lette')
+      : null);
 }
 
 function testata(app, nascondi) {
@@ -71,12 +92,6 @@ function anello(app, progresso, completo, nascondi) {
       svg('circle', { class: 'fondo', cx: 86, cy: 86, r: RAGGIO }), arco),
     h('div', { class: 'centro' },
       completo || nascondi ? icona('cuore', { piena: true }) : `${percento}%`));
-}
-
-function cardDedica(dedica) {
-  return h('section', { class: 'card dedica-oggi' },
-    icona('cuore', { piena: true }),
-    h('p', { class: 'dedica' }, dedica));
 }
 
 function cardOggi(v, nascondi) {

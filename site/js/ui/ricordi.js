@@ -44,15 +44,6 @@ export function cornice(app, file) {
   return riquadro;
 }
 
-/** La dedica della sera, dopo "Chiudi per oggi". */
-export function sera(app, ricordo) {
-  return h('div', { class: 'schermata sera' },
-    testataInterna('', () => app.vai('home')),
-    h('div', { class: 'cuore-grande battito' }, icona('cuore', { piena: true })),
-    ricordo?.dedica ? h('p', { class: 'dedica' }, ricordo.dedica) : null,
-    h('button', { class: 'bottone primario', onclick: () => app.vai('home') }, icona('luna'), 'A domani'));
-}
-
 /** #ricordi: le sere passate. */
 export default function ricordi(app) {
   return h('div', { class: 'schermata ricordi' },

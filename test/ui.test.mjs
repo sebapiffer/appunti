@@ -138,7 +138,7 @@ test('accoglienza: quattro passi, poi il nuovo esame', async () => {
   assert.equal(app.andato, 'nuovo-esame');
 });
 
-test('fine giornata: chiudere mostra il ricordo della sera, poi album', async () => {
+test('fine giornata: chiudere porta alla sera in home, poi album', async () => {
   const { prepara } = await import('../site/js/ricordi.js');
   const { default: ricordi } = await import('../site/js/ui/ricordi.js');
   const app = finta();
@@ -146,11 +146,15 @@ test('fine giornata: chiudere mostra il ricordo della sera, poi album', async ()
   assert.equal(impostazioni(app).trova('Ricordi'), undefined);
   fineGiornata(app).trova('Chiudi per oggi').clic();
   assert.equal(app.vista().chiuso, true);
-  const s = fineGiornata(app); // giornata chiusa: la sera
-  assert.match(testo(s), /Sono fiero di te/);
-  assert.ok(s.trova('A domani'));
-  const casa = home(app); // la dedica resta in home, al posto della card Oggi
-  assert.match(testo(casa), /Sono fiero di te/);
+  assert.equal(app.andato, 'home');
+  app.andato = null;
+  fineGiornata(app); // giornata chiusa: #fine rimanda alla home
+  assert.equal(app.andato, 'home');
+  const casa = home(app); // la home si svuota: progressi e dedica
+  const t = testo(casa);
+  assert.match(t, /Sono fiero di te/);
+  assert.match(t, /0 capitoli su 8/);
+  assert.doesNotMatch(t, /1\. Nozione/); // niente percorso
   assert.equal(casa.trova('Chiudi per oggi'), undefined);
   assert.ok(casa.trova('Pagine lette'));
   impostazioni(app).trova('Ricordi').clic();
@@ -168,9 +172,10 @@ test('esame concluso: la sua foto in home, una volta sola', () => {
   assert.equal(app.dati.pacchetti[0].ricordo.foto, 'f1.bin');
 });
 
-test('fine giornata senza ricordi: cuore e "A domani"', () => {
+test('fine giornata senza ricordi: in home la frase sul fatto', () => {
   const app = finta();
   fineGiornata(app).trova('Chiudi per oggi').clic();
-  assert.ok(fineGiornata(app).trova('A domani'));
-  assert.ok(home(app).trova('Chiudi per oggi'));
+  const casa = home(app);
+  assert.match(testo(casa), /anche le pause fanno parte dello studio/);
+  assert.equal(casa.trova('Chiudi per oggi'), undefined);
 });

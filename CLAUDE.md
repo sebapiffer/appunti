@@ -33,16 +33,16 @@ Lingua: tutto in italiano (UI, codice di dominio, commenti, messaggi di commit).
 - **Home**: anello di progresso verso l'esame, "N capitoli su M completati", pill,
   card "Oggi" (argomento corrente + barra del traguardo; numeri solo al tocco), percorso
   per capitoli, "Aggiungi pagine", "Chiudi per oggi" (sempre disponibile). A giornata chiusa
-  la card Oggi lascia il posto alla **dedica della sera** (resta fino alle 05:00) e "Chiudi per
-  oggi" sparisce; "Pagine lette" resta.
+  (fino alle 05:00) **la home si svuota**: al centro solo i progressi (anello, capitoli, pill) e la
+  frase della sera (la dedica, o senza dedica il fatto del giorno) con il cuore che batte; spariscono
+  card Oggi, percorso e "Chiudi per oggi"; "Pagine lette" resta come link discreto in basso.
 - **Selettore**: numero grande, − / +, scorciatoie +5 / +10 / +20, pressione prolungata
   che accelera (pointer events, niente selezione/menu iOS), valore iniziale = ultimo usato,
   anteprima "Arrivi a pagina N, <argomento>".
 - **Fine giornata**: col traguardo "Per oggi hai fatto la tua parte. Puoi chiudere i libri.";
   senza, testo neutro sul fatto ("Oggi hai letto 8 pagine."). Campo facoltativo
-  "Cosa hai capito oggi?", calendario della settimana, "Chiudi per oggi". Chiudendo compare
-  **la dedica della sera** (cuore che batte + dedica che affiora, "A domani"); a giornata chiusa
-  `#fine` mostra sempre quella. **Le foto solo a esame concluso**: home "<nome>: fatto." con la
+  "Cosa hai capito oggi?", calendario della settimana, "Chiudi per oggi". Chiudendo si torna alla
+  home svuotata della sera (vedi sopra); a giornata chiusa `#fine` rimanda lì. **Le foto solo a esame concluso**: home "<nome>: fatto." con la
   foto in cornice (scelta la prima volta, salvata nel pacchetto come `ricordo`).
 - **Ricordi** (`#ricordi`, da Impostazioni quando ce n'è almeno uno): le sere passate.
 - **Impostazioni** (discrete): correzione della pagina attuale, link a Esami e Ricordi.
