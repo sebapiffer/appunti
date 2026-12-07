@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { prepara, scegliRicordo, album } from '../site/js/ricordi.js';
+import { prepara, scegliRicordo, fotoDiEsame, album } from '../site/js/ricordi.js';
 import { nuovoStato, aggiungiPacchetto, attivaPacchetto, preparaGiorno, chiudiGiorno, vista } from '../site/js/stato.js';
 import { pacchettoEsempio } from '../site/js/esempio.js';
 import { cifra, chiaveDaParola, cifraByte, decifraByte, derivaChiave } from '../site/js/cripto.js';
@@ -13,21 +13,30 @@ test('prepara scarta ciò che non va', () => {
   assert.deepEqual(prepara(undefined), { foto: [], dediche: [] });
 });
 
-test('nessuna ripetizione finché non si sono visti tutti', () => {
-  const dati = { ricordiVisti: { foto: [], dediche: [] } };
-  const r = prepara({ foto: [{ file: 'a.bin' }, { file: 'b.bin' }, { file: 'c.bin', dedica: 'Sua' }],
-    dediche: ['x', 'y'] });
+test('dediche della sera: nessuna ripetizione finché non si sono viste tutte', () => {
+  const dati = {};
+  const r = prepara({ foto: [{ file: 'a.bin' }], dediche: ['x', 'y', 'z'] });
   const viste = [0, 1, 2].map(() => scegliRicordo(dati, r));
-  assert.deepEqual(viste.map((v) => v.foto).sort(), ['a.bin', 'b.bin', 'c.bin']);
-  assert.equal(viste.find((v) => v.foto === 'c.bin').dedica, 'Sua'); // la foto porta la sua dedica
-  assert.deepEqual(viste.filter((v) => v.foto !== 'c.bin').map((v) => v.dedica).sort(), ['x', 'y']);
-  assert.ok(scegliRicordo(dati, r).foto); // finito il giro, si ricomincia
-  assert.equal(dati.ricordiVisti.foto.length, 1);
+  assert.deepEqual(viste.map((v) => v.dedica).sort(), ['x', 'y', 'z']);
+  assert.ok(viste.every((v) => !v.foto)); // la sera solo dediche
+  assert.ok(scegliRicordo(dati, r).dedica); // finito il giro, si ricomincia
+  assert.equal(dati.ricordiVisti.dediche.length, 1);
+  assert.equal(scegliRicordo({}, prepara({ foto: [{ file: 'a.bin' }] })), null);
 });
 
-test('solo dediche, o niente', () => {
-  assert.deepEqual(scegliRicordo({}, prepara({ dediche: ['Ciao'] })), { foto: null, dedica: 'Ciao' });
-  assert.equal(scegliRicordo({}, prepara({})), null);
+test('foto a esame concluso: una volta sola per esame, senza ripetizioni', () => {
+  const dati = { pacchetti: [{ id: 'a', dati: { nome: 'A', esame: '2027-01-10' } },
+    { id: 'b', dati: { nome: 'B', esame: '2027-02-10' } }], giorni: [] };
+  const r = prepara({ foto: [{ file: 'f1.bin' }, { file: 'f2.bin', dedica: 'Brava' }] });
+  assert.equal(fotoDiEsame(dati, 'a', r), true);
+  const prima = dati.pacchetti[0].ricordo;
+  assert.equal(fotoDiEsame(dati, 'a', r), false); // già scelta
+  assert.deepEqual(dati.pacchetti[0].ricordo, prima);
+  fotoDiEsame(dati, 'b', r);
+  assert.notEqual(dati.pacchetti[1].ricordo.foto, prima.foto);
+  assert.equal(fotoDiEsame(dati, 'c', r), false);
+  assert.equal(fotoDiEsame(dati, 'a', prepara({})), false);
+  assert.deepEqual(album(dati).map((x) => x.esame), ['B', 'A']);
 });
 
 test('chiudere la giornata sceglie il ricordo una volta sola; album', () => {
@@ -41,7 +50,7 @@ test('chiudere la giornata sceglie il ricordo una volta sola; album', () => {
   const prima = vista(dati, adesso).ricordo;
   chiudiGiorno(dati, 'nota', adesso, () => scegliRicordo(dati, r)); // richiusa: stesso ricordo
   assert.deepEqual(vista(dati, adesso).ricordo, prima);
-  assert.deepEqual(album(dati), [{ giorno: '2026-12-07', ...prima }]);
+  assert.deepEqual(album(dati), [{ giorno: '2026-12-07', dedica: prima.dedica, foto: null }]);
 });
 
 test('foto: cifratura binaria con la chiave del bundle', async () => {

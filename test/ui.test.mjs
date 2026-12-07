@@ -149,10 +149,20 @@ test('fine giornata: chiudere mostra il ricordo della sera, poi album', async ()
   const s = fineGiornata(app); // giornata chiusa: la sera
   assert.match(testo(s), /Sono fiero di te/);
   assert.ok(s.trova('A domani'));
-  assert.ok(home(app).trova('Il ricordo di oggi'));
+  assert.ok(home(app).trova('La dedica di oggi'));
   impostazioni(app).trova('Ricordi').clic();
   assert.equal(app.andato, 'ricordi');
   assert.match(testo(ricordi(app)), /Sono fiero di te/);
+});
+
+test('esame concluso: la sua foto in home, una volta sola', () => {
+  const app = finta();
+  app.ricordi = { foto: [{ file: 'f1.bin', dedica: null }], dediche: [] };
+  app.dati.pacchetti[0].stato = 'concluso';
+  app.dati.pacchetti[0].dati.esame = '2026-12-01';
+  const t = testo(home(app));
+  assert.match(t, /Esame di prova: fatto\./);
+  assert.equal(app.dati.pacchetti[0].ricordo.foto, 'f1.bin');
 });
 
 test('fine giornata senza ricordi: cuore e "A domani"', () => {

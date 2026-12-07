@@ -1,4 +1,6 @@
 import { h, svg, icona, plurale } from './dom.js';
+import { cornice } from './ricordi.js';
+import { fotoDiEsame } from '../ricordi.js';
 
 export default function home(app) {
   const v = app.vista();
@@ -21,7 +23,7 @@ export default function home(app) {
         ? h('button', { class: 'bottone primario', onclick: () => app.vai('aggiungi') }, icona('piu'), 'Pagine lette')
         : null,
       v.chiuso && v.ricordo
-        ? h('button', { class: 'bottone secondario', onclick: () => app.vai('fine') }, icona('cuore'), 'Il ricordo di oggi')
+        ? h('button', { class: 'bottone secondario', onclick: () => app.vai('fine') }, icona('cuore'), 'La dedica di oggi')
         : h('button', { class: 'bottone secondario', onclick: () => app.vai('fine') }, icona('luna'), 'Chiudi per oggi'),
     ),
     h('section', { class: 'card' },
@@ -105,11 +107,15 @@ function cardOggi(v, nascondi) {
 
 function senzaEsame(app, v) {
   const prossimo = v.prossimi[0];
+  // Esame concluso: la sua foto (scelta la prima volta che si vede questa schermata).
+  if (v.concluso && fotoDiEsame(app.dati, v.concluso.id, app.ricordi)) app.cambia(() => {}, { senzaRidisegno: true });
+  const foto = v.concluso ? app.dati.pacchetti.find((p) => p.id === v.concluso.id)?.ricordo : null;
   return h('div', { class: 'schermata home' },
     testata(app, v.impostazioni?.nascondiNumeri ?? false),
     h('section', { class: 'cima vuota' },
-      h('div', { class: 'cuore-grande' }, icona('cuore', { piena: true })),
-      v.concluso ? h('p', { class: 'nome' }, `${v.concluso.dati.nome}: fatto.`) : null),
+      foto?.foto ? cornice(app, foto.foto) : h('div', { class: 'cuore-grande' }, icona('cuore', { piena: true })),
+      v.concluso ? h('p', { class: 'nome' }, `${v.concluso.dati.nome}: fatto.`) : null,
+      foto?.dedica ? h('p', { class: 'dedica' }, foto.dedica) : null),
     h('div', { class: 'azioni' },
       prossimo
         ? h('button', { class: 'bottone primario', onclick: () => app.attiva(prossimo.id) },

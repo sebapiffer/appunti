@@ -289,3 +289,8 @@ input[type="number"] { min-height: 56px; }
 @keyframes affiora { from { opacity: 0; transform: translateY(6px); } }
 .ricordi .ricordo { display: flex; flex-direction: column; gap: 12px; text-align: center; }
 .ricordi .dedica { font-size: 19px; }
+.sera .cuore-grande { margin: 32px auto 8px; }
+.battito { animation: battito 1.6s var(--morbido) both; }
+@keyframes battito { 0% { transform: scale(.6); opacity: 0; } 55% { transform: scale(1.08); opacity: 1; } 100% { transform: none; } }
+.cima.vuota .cornice { margin-bottom: 6px; }
+.ricordi .nome { font-family: var(--serif); font-size: 20px; margin: 0; }

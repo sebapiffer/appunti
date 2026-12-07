@@ -49,11 +49,11 @@ Indirizzo: `https://sebapiffer.github.io/appunti/` (iPhone, Safari) e browser su
 - [ ] Ripasso: − / + (anche tenendo premuto); "Leggi i capitoli" → elenco con pagine modificabili → Fatto
 - [ ] Nessuna schermata ha testi di spiegazione superflui
 
-## Ricordi della sera
-- [ ] Foto in `privato/ricordi/`, `cp tools/ricordi-esempio.json privato/ricordi.json` con le tue dediche, `node tools/pubblica.mjs`, push
+## Ricordi: dediche la sera, foto a esame concluso
 - [ ] Nel repo su GitHub `site/data/ricordi/` contiene solo `.bin` illeggibili
-- [ ] Chiudi per oggi → la foto affiora (sfocata → nitida) con la dedica sotto, "A domani" torna alla home
-- [ ] In home il bottone diventa "Il ricordo di oggi" e riapre la stessa foto; il giorno dopo ne arriva un'altra, senza ripetizioni finché non le ha viste tutte
-- [ ] Foto verticali e orizzontali ben inquadrate nella cornice (e una HEIC dell'iPhone)
-- [ ] Impostazioni → Ricordi: le sere passate con data
+- [ ] Chiudi per oggi → il cuore batte e affiora la dedica, "A domani" torna alla home
+- [ ] In home il bottone diventa "La dedica di oggi" e riapre la stessa; il giorno dopo un'altra, senza ripetizioni finché non le ha viste tutte
+- [ ] Esame concluso (prova con `?oggi=` il giorno dopo la data dell'esame): home "<nome>: fatto." con una foto che affiora; ricaricando resta la stessa
+- [ ] Foto verticali e orizzontali ben inquadrate nella cornice
+- [ ] Impostazioni → Ricordi: dediche delle sere e foto degli esami, con data
 - [ ] Modalità aereo dopo un'apertura con rete: le foto si vedono lo stesso

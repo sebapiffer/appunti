@@ -33,15 +33,16 @@ Lingua: tutto in italiano (UI, codice di dominio, commenti, messaggi di commit).
 - **Home**: anello di progresso verso l'esame, "N capitoli su M completati", pill,
   card "Oggi" (argomento corrente + barra del traguardo; numeri solo al tocco), percorso
   per capitoli, "Aggiungi pagine", "Chiudi per oggi" (sempre disponibile; a giornata chiusa
-  diventa "Il ricordo di oggi").
+  diventa "La dedica di oggi").
 - **Selettore**: numero grande, − / +, scorciatoie +5 / +10 / +20, pressione prolungata
   che accelera (pointer events, niente selezione/menu iOS), valore iniziale = ultimo usato,
   anteprima "Arrivi a pagina N, <argomento>".
 - **Fine giornata**: col traguardo "Per oggi hai fatto la tua parte. Puoi chiudere i libri.";
   senza, testo neutro sul fatto ("Oggi hai letto 8 pagine."). Campo facoltativo
   "Cosa hai capito oggi?", calendario della settimana, "Chiudi per oggi". Chiudendo compare
-  **il ricordo della sera** (foto in cornice che affiora + dedica, "A domani"); a giornata chiusa
-  `#fine` mostra sempre quello.
+  **la dedica della sera** (cuore che batte + dedica che affiora, "A domani"); a giornata chiusa
+  `#fine` mostra sempre quella. **Le foto solo a esame concluso**: home "<nome>: fatto." con la
+  foto in cornice (scelta la prima volta, salvata nel pacchetto come `ricordo`).
 - **Ricordi** (`#ricordi`, da Impostazioni quando ce n'è almeno uno): le sere passate.
 - **Impostazioni** (discrete): correzione della pagina attuale, link a Esami e Ricordi.
 - **Esami** (`#esami`): elenco (in corso / più avanti / concluso); modifica di nome, data e
@@ -128,7 +129,8 @@ finisce nessun esame. Formato (lo stesso di `tools/titoli-pdf.mjs --json`):
 progressi (pagina limitata ai nuovi bordi); il traguardo di oggi resta, il nuovo vale da domani.
 
 ## Ricordi (foto e dediche)
-L'autore non sa cosa studierà lei: niente messaggi a traguardi, ma **un ricordo a sera**.
+L'autore non sa cosa studierà lei: niente messaggi a traguardi, ma **una dedica a sera** e
+**una foto per ogni esame concluso**.
 - Sorgente: foto in `privato/ricordi/` (jpg, png, heic, webp) e `privato/ricordi.json`
   `{ "dediche": [...], "foto": ["mare.jpg", {"file": "roma.heic", "dedica": "..."}] }`
   (esempio: `tools/ricordi-esempio.json`; senza `foto` si prendono tutte le immagini della cartella).
@@ -137,9 +139,9 @@ L'autore non sa cosa studierà lei: niente messaggi a traguardi, ma **un ricordo
   (iv 12 byte + dati). Impronta = sha256(sale + foto ridotta): una foto già pubblicata non si
   ricifra; quelle tolte dall'elenco si cancellano. Il bundle contiene `{ricordi: {foto: [{file,
   dedica?}], dediche}, controllo}`.
-- App: `site/js/ricordi.js` (puro): `prepara`, `scegliRicordo` (a caso tra quelli non ancora
-  visti, poi si ricomincia; la foto con la sua dedica la porta con sé, altrimenti dedica a caso),
-  `album`. Il ricordo si sceglie a `chiudiGiorno` e si salva nel giorno (`giorni[].ricordo`):
+- App: `site/js/ricordi.js` (puro): `prepara`, `scegliRicordo` (dedica a caso tra quelle non
+  ancora viste, poi si ricomincia), `fotoDiEsame` (stessa regola per le foto; una foto con la sua
+  `dedica` la porta con sé), `album` (sere + esami). Il ricordo si sceglie a `chiudiGiorno` e si salva nel giorno (`giorni[].ricordo`):
   resta quello per tutta la giornata. `ui/ricordi.js` scarica, decifra (`decifraByte`, chiave
   in `app.chiave`) e mostra da un blob; dopo l'avvio precarica tutte le foto (le salva il SW,
   così ci sono anche offline). Senza foto o senza rete: cuore al posto della foto.

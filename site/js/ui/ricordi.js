@@ -44,11 +44,11 @@ export function cornice(app, file) {
   return riquadro;
 }
 
-/** Il ricordo della sera, dopo "Chiudi per oggi". */
+/** La dedica della sera, dopo "Chiudi per oggi". */
 export function sera(app, ricordo) {
   return h('div', { class: 'schermata sera' },
     testataInterna('', () => app.vai('home')),
-    cornice(app, ricordo?.foto),
+    h('div', { class: 'cuore-grande battito' }, icona('cuore', { piena: true })),
     ricordo?.dedica ? h('p', { class: 'dedica' }, ricordo.dedica) : null,
     h('button', { class: 'bottone primario', onclick: () => app.vai('home') }, icona('luna'), 'A domani'));
 }
@@ -58,6 +58,7 @@ export default function ricordi(app) {
   return h('div', { class: 'schermata ricordi' },
     testataInterna('Ricordi', () => app.vai('impostazioni'), 'Torna alle impostazioni'),
     album(app.dati).map((r) => h('section', { class: 'card ricordo' },
+      r.esame ? h('p', { class: 'nome' }, `${r.esame}: fatto.`) : null,
       r.foto ? cornice(app, r.foto) : null,
       r.dedica ? h('p', { class: 'dedica' }, r.dedica) : null,
       h('small', { class: 'tenue' }, dataEstesa(r.giorno)))));
