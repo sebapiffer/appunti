@@ -35,6 +35,7 @@ const TRATTI = {
   condividi: 'M12 3v12 M8 7l4-4 4 4 M6 11H5v9h14v-9h-1',
   aggiungiHome: 'M7 4h10a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3Z M12 8.5v7 M8.5 12h7',
   file: 'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Z M14 3v5h5',
+  calendario: 'M7 3v3 M17 3v3 M5 6h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1Z M4 10h16',
   luna: 'M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z',
 };
 /** Icona a tratto; `piena` la riempie (per il cuore). */

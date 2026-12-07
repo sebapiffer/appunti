@@ -24,6 +24,10 @@ export default function impostazioni(app) {
       esito));
   }
 
+  if (v.tipo === 'attivo') {
+    sezioni.push(h('button', { class: 'bottone secondario', onclick: () => app.vai('calendario') },
+      icona('calendario'), 'Calendario'));
+  }
   sezioni.push(h('button', { class: 'bottone secondario', onclick: () => app.vai('esami') }, 'Esami'));
   if (album(app.dati).length) {
     sezioni.push(h('button', { class: 'bottone secondario', onclick: () => app.vai('ricordi') },

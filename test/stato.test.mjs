@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { nuovoStato, aggiungiPacchetto, attivaPacchetto, preparaGiorno, aggiungiPagine,
-  correggiPagina, chiudiGiorno, vista, paginaAttuale, pacchettoAttivo } from '../site/js/stato.js';
+  correggiPagina, chiudiGiorno, vista, paginaAttuale, pacchettoAttivo, calendario } from '../site/js/stato.js';
 
 const pacchetto = {
   formato: 1, id: 'prova', versione: 1, nome: 'Prova', esame: '2027-01-17',
@@ -22,11 +22,11 @@ function avvia(giorno) {
   return dati;
 }
 
-test('prima apertura di lunedì: ritmo su tutti i giorni di studio', () => {
+test('prima apertura: pagine rimaste / giorni di studio', () => {
   const dati = avvia('2026-12-07'); // fine studio 2027-01-10 → 34 giorni
-  assert.equal(dati.settimane[0].ritmo, 3);
-  assert.equal(vista(dati, alle('2026-12-07')).traguardo, 3);
-  assert.equal(vista(dati, alle('2026-12-07')).pill, 'linea');
+  const v = vista(dati, alle('2026-12-07'));
+  assert.equal(v.traguardo, 3);
+  assert.equal(v.perGiorno, 3);
 });
 
 test('il traguardo resta fisso per tutta la giornata', () => {
@@ -37,7 +37,7 @@ test('il traguardo resta fisso per tutta la giornata', () => {
   assert.equal(v.traguardo, 3);
   assert.equal(v.fatteOggi, 10);
   assert.equal(v.raggiunto, true);
-  assert.equal(v.pill, 'anticipo');
+  assert.equal(v.perGiorno, 3); // calcolato a inizio giornata
 });
 
 test('le pagine dopo mezzanotte contano per il giorno prima', () => {
@@ -46,18 +46,17 @@ test('le pagine dopo mezzanotte contano per il giorno prima', () => {
   assert.equal(dati.voci[0].giorno, '2026-12-07');
 });
 
-test('settimana saltata: il nuovo ritmo sale al massimo del 20 %', () => {
+test('giorni senza pagine: il conto si rifà sulle pagine rimaste', () => {
   const dati = avvia('2026-12-07');
-  preparaGiorno(dati, alle('2026-12-21')); // nessuna pagina in due settimane
-  const s = dati.settimane.find((x) => x.settimana === '2026-12-21');
-  assert.equal(s.ritmo, 4); // ceil(3 × 1,2) = 4, non ceil(100/20) = 5
+  preparaGiorno(dati, alle('2026-12-21')); // fine studio 2027-01-10 → 20 giorni
+  assert.equal(vista(dati, alle('2026-12-21')).traguardo, 5);
 });
 
-test('inizio a metà settimana', () => {
-  const dati = avvia('2026-12-10');
-  assert.equal(dati.settimane[0].settimana, '2026-12-07');
-  assert.equal(dati.settimane[0].inizio, '2026-12-10');
-  assert.equal(vista(dati, alle('2026-12-10')).pill, 'linea');
+test('il giorno dopo tante pagine il conto scende', () => {
+  const dati = avvia('2026-12-07');
+  aggiungiPagine(dati, 34, alle('2026-12-07'));
+  preparaGiorno(dati, alle('2026-12-08')); // 66 pagine, 33 giorni
+  assert.equal(vista(dati, alle('2026-12-08')).traguardo, 2);
 });
 
 test('in ripasso il residuo diventa il traguardo, senza pill', () => {
@@ -67,7 +66,7 @@ test('in ripasso il residuo diventa il traguardo, senza pill', () => {
   const v = vista(dati, alle('2027-01-13'));
   assert.equal(v.inRipasso, true);
   assert.equal(v.traguardo, 5);
-  assert.equal(v.pill, null);
+  assert.equal(v.perGiorno, null);
 });
 
 test('le pagine non superano la fine del programma', () => {
@@ -77,7 +76,23 @@ test('le pagine non superano la fine del programma', () => {
   assert.equal(v.attuale, 100);
   assert.equal(v.completo, true);
   assert.equal(v.capitoliFatti, 3);
-  assert.equal(v.pill, null);
+});
+
+test('calendario: pagine fatte per giorno, correzioni escluse, mesi dal più recente', () => {
+  const dati = avvia('2026-12-30');
+  aggiungiPagine(dati, 4, alle('2026-12-30', 10));
+  aggiungiPagine(dati, 3, alle('2026-12-30', 18));
+  correggiPagina(dati, 2, alle('2026-12-31'));
+  aggiungiPagine(dati, 6, alle('2027-01-02'));
+  const mesi = calendario(dati, alle('2027-01-02'));
+  assert.deepEqual(mesi.map((m) => m.titolo), ['gennaio 2027', 'dicembre 2026']);
+  assert.equal(mesi[0].vuoti, 4); // 1 gennaio 2027 è venerdì
+  assert.equal(mesi[0].giorni.length, 2);
+  assert.deepEqual(mesi[0].giorni.at(-1), { giorno: '2027-01-02', numero: 2, fatte: 6, oggi: true, prima: false });
+  const dic = Object.fromEntries(mesi[1].giorni.map((g) => [g.giorno, g]));
+  assert.equal(dic['2026-12-30'].fatte, 7);
+  assert.equal(dic['2026-12-31'].fatte, 0);
+  assert.equal(dic['2026-12-01'].prima, true);
 });
 
 test('la correzione porta a un valore assoluto', () => {
@@ -132,5 +147,5 @@ test('modifica ed eliminazione di un esame', async () => {
   assert.equal(vista(dati, alle('2026-12-07')).traguardo, 3); // oggi resta com'era
   eliminaEsame(dati, 'prova');
   assert.equal(dati.pacchetti.length, 0);
-  assert.equal(dati.voci.length + dati.giorni.length + dati.settimane.length, 0);
+  assert.equal(dati.voci.length + dati.giorni.length, 0);
 });

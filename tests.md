@@ -8,14 +8,14 @@ Per fingere un altro giorno: aggiungere `?oggi=AAAA-MM-GG` all'indirizzo (solo p
 
 ## Fase 3 — home, selettore, fine giornata (dati di prova)
 Indirizzo: `https://sebapiffer.github.io/appunti/` (iPhone, Safari) e browser sul PC.
-- [ ] Home: anello, "Esame di prova", "0 capitoli su 8 completati", pill "Sei in linea", card Oggi con "1. Nozione"
+- [ ] Home: anello, "Esame di prova", "0 capitoli su 8 completati", nessuna pill, card Oggi con "1. Nozione"
 - [ ] Tocco sulla card Oggi: compaiono i numeri ("Oggi 0 pagine · traguardo N"); secondo tocco li nasconde
 - [ ] Selettore: parte da 5 (poi dall'ultimo valore usato), − / + / +5 / +10 / +20, anteprima "Arrivi a pagina N, …"
 - [ ] Pressione prolungata su + e −: accelera, nessuna selezione di testo né menu di iOS, nessuno zoom
 - [ ] Dopo "Aggiungi": l'anello scorre morbido fino al nuovo valore; barra del traguardo piena → "Traguardo di oggi raggiunto"
 - [ ] Fine giornata: testo col traguardo / con poche pagine / senza pagine; nota salvata; calendario della settimana con oggi evidenziato e i giorni vuoti neutri
 - [ ] Impostazioni: correzione della pagina, poi la home torna coi conti giusti
-- [ ] `?oggi=` una settimana dopo: nuovo traguardo; giorni dopo senza pagine → nessuna pill, nessun testo di rimprovero
+- [ ] `?oggi=` qualche giorno dopo senza pagine: traguardo ricalcolato (rimaste ÷ giorni di studio), nessun testo di rimprovero
 - [ ] `?oggi=` negli ultimi 7 giorni prima dell'esame: card "Settimana di ripasso"
 - [ ] Dark mode del telefono: colori caldi leggibili, nessun bianco abbagliante
 - [ ] Riduci movimento (Accessibilità): niente animazioni (anche la percentuale è subito quella giusta)
@@ -26,7 +26,6 @@ Indirizzo: `https://sebapiffer.github.io/appunti/` (iPhone, Safari) e browser su
 - [ ] Dopo "Aggiungi": anello, percentuale e barra scorrono dal valore di prima al nuovo, senza scatti
 - [ ] Pressione su bottoni, − / +, scorciatoie, card Oggi: si abbassano subito e tornano con una piccola molla (anche su iPhone)
 - [ ] Tocco sulla card Oggi: i numeri compaiono con una dissolvenza breve
-- [ ] Pill: compare con una piccola molla solo quando cambia (non a ogni ritorno in home)
 - [ ] Accoglienza e Nuovo esame: il puntino attivo si allunga; nell'accoglienza la diapositiva scivola, il bottone resta fermo
 - [ ] Campi di testo: al tocco il bordo diventa rosa con un alone morbido
 - [ ] Fine giornata: i cuori del calendario sbocciano uno dopo l'altro
@@ -62,7 +61,7 @@ Indirizzo: `https://sebapiffer.github.io/appunti/` (iPhone, Safari) e browser su
 
 ## Ricordi: dediche la sera, foto a esame concluso
 - [ ] Nel repo su GitHub `site/data/ricordi/` contiene solo `.bin` illeggibili
-- [ ] Chiudi per oggi → si torna in home, ma svuotata: al centro anello, nome, capitoli (e pill), poi il cuore batte e affiora la dedica
+- [ ] Chiudi per oggi → si torna in home, ma svuotata: al centro anello, nome, capitoli, poi il cuore batte e affiora la dedica
 - [ ] Home a giornata chiusa: niente card Oggi, percorso né "Chiudi per oggi"; "Pagine lette" solo come link discreto in basso
 - [ ] Senza dediche (o senza rete) al posto della dedica c'è la frase sul fatto ("Per oggi hai fatto la tua parte…")
 - [ ] La dedica resta anche dopo mezzanotte; alle 05:00 torna la card Oggi e la sera dopo arriva un'altra dedica, senza ripetizioni finché non le ha viste tutte
@@ -71,3 +70,12 @@ Indirizzo: `https://sebapiffer.github.io/appunti/` (iPhone, Safari) e browser su
 - [ ] Foto verticali e orizzontali ben inquadrate nella cornice
 - [ ] Impostazioni → Ricordi: dediche delle sere e foto degli esami, con data
 - [ ] Modalità aereo dopo un'apertura con rete: le foto si vedono lo stesso
+
+## Calendario delle pagine
+- [ ] Impostazioni → Calendario (solo con un esame in corso); la freccia torna alle Impostazioni
+- [ ] In cima "N pagine al giorno da oggi", con N uguale al traguardo della card Oggi; sotto "fino al …, poi ripasso"
+- [ ] `?esempio`, pagine aggiunte in più giorni con `?oggi=`: ogni giorno col cuore e le pagine fatte; giorni senza pagine neutri; oggi cerchiato; nessun giorno futuro
+- [ ] Con una correzione in Impostazioni il calendario non mostra numeri strani (le correzioni non contano)
+- [ ] Cambio mese: due card, la più recente in alto, giorni allineati sotto L…D
+- [ ] `?oggi=` nei giorni di ripasso: "Giorni di ripasso"; a programma finito "Hai completato tutto il programma"
+- [ ] Dark mode leggibile

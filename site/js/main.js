@@ -13,11 +13,12 @@ import nuovoEsame from './ui/nuovo-esame.js';
 import blocco from './ui/blocco.js';
 import benvenuta, { installa } from './ui/benvenuta.js';
 import ricordi, { precarica } from './ui/ricordi.js';
+import calendario from './ui/calendario.js';
 import { prepara } from './ricordi.js';
 
 const SCHERMATE = {
   '': home, aggiungi: selettore, fine: fineGiornata, impostazioni, esami, 'nuovo-esame': nuovoEsame, benvenuta,
-  ricordi,
+  ricordi, calendario,
 };
 const radice = document.getElementById('app');
 const parametri = new URLSearchParams(location.search);
@@ -74,7 +75,7 @@ const app = {
 };
 
 // Profondità delle schermate: scendendo la nuova entra da destra, risalendo da sinistra.
-const PROFONDITA = { '': 0, benvenuta: 0, aggiungi: 1, fine: 1, impostazioni: 1, esami: 2, ricordi: 2,
+const PROFONDITA = { '': 0, benvenuta: 0, aggiungi: 1, fine: 1, impostazioni: 1, esami: 2, ricordi: 2, calendario: 2,
   'nuovo-esame': 3 };
 const movimentoRidotto = matchMedia('(prefers-reduced-motion: reduce)');
 let mostrata = null;

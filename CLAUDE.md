@@ -20,7 +20,7 @@ Lingua: tutto in italiano (UI, codice di dominio, commenti, messaggi di commit).
   "ritardo", "recupera" (un test lo verifica su `site/`).
 - Niente rosso o colori d'allarme, niente streak, notifiche, grafici che confrontano i giorni.
 - Traguardo del giorno fisso per tutta la giornata (si scrive alla prima apertura).
-- Pill solo "Sei in linea" / "Sei in anticipo"; sotto soglia nessuna pill.
+- Nessuna pill di stato ("in linea", "in anticipo"): tolta, diceva sempre la stessa cosa.
 - Calendario settimanale senza evidenziare i giorni vuoti.
 - Palette **affettuosa**: crema rosata, accento rosa antico con sfumatura pesca (anello,
   barra, calendario), cuori pieni come segno di "fatto"; dark mode da sistema; target di tocco ≥ 48 px.
@@ -33,10 +33,10 @@ Lingua: tutto in italiano (UI, codice di dominio, commenti, messaggi di commit).
   poi etichette brevi, icone + parola sui bottoni, domande come titoli dei passi.
 
 ## Schermate
-- **Home**: anello di progresso verso l'esame, "N capitoli su M completati", pill,
+- **Home**: anello di progresso verso l'esame, "N capitoli su M completati",
   card "Oggi" (argomento corrente + barra del traguardo; numeri solo al tocco), percorso
   per capitoli, "Aggiungi pagine", "Chiudi per oggi" (sempre disponibile). A giornata chiusa
-  (fino alle 05:00) **la home si svuota**: al centro solo i progressi (anello, capitoli, pill) e la
+  (fino alle 05:00) **la home si svuota**: al centro solo i progressi (anello, capitoli) e la
   frase della sera (la dedica, o senza dedica il fatto del giorno) con il cuore che batte; spariscono
   card Oggi, percorso e "Chiudi per oggi"; "Pagine lette" resta come link discreto in basso.
 - **Selettore**: numero grande, − / +, scorciatoie +5 / +10 / +20, pressione prolungata
@@ -48,7 +48,11 @@ Lingua: tutto in italiano (UI, codice di dominio, commenti, messaggi di commit).
   home svuotata della sera (vedi sopra); a giornata chiusa `#fine` rimanda lì. **Le foto solo a esame concluso**: home "<nome>: fatto." con la
   foto in cornice (scelta la prima volta, salvata nel pacchetto come `ricordo`).
 - **Ricordi** (`#ricordi`, da Impostazioni quando ce n'è almeno uno): le sere passate.
-- **Impostazioni** (discrete): correzione della pagina attuale, link a Esami e Ricordi.
+- **Impostazioni** (discrete): correzione della pagina attuale, link a Calendario, Esami e Ricordi.
+- **Calendario** (`#calendario`, da Impostazioni con un esame attivo): in cima "N pagine al giorno
+  da oggi" (fino al <ultimo giorno di studio>, poi ripasso); sotto un mese per card (dal più recente,
+  dall'inizio dell'esame a oggi) con le pagine fatte ogni giorno (cuore + numero). Giorni senza
+  pagine neutri, niente giorni futuri, nessun confronto col traguardo. Dati da `calendario()` in `stato.js`.
 - **Esami** (`#esami`): elenco (in corso / più avanti / concluso); modifica di nome, data e
   **giorni di ripasso (per esame)**; "Inizia adesso"; elimina (con conferma).
 - **Nuovo esame** (`#nuovo-esame`), a passi con puntini: Appunti (tessere PDF e .md, basta una) →
@@ -77,17 +81,13 @@ Lingua: tutto in italiano (UI, codice di dominio, commenti, messaggi di commit).
 ## Algoritmo del ritmo (`site/js/ritmo.js`, puro, senza DOM)
 - Pagine costanti al giorno, **nessun giorno di riposo fisso**.
 - Ultimi `ripassoGiorni` (default 7) prima dell'esame = **ripasso**; `fineStudio` = esame − ripassoGiorni.
-- All'inizio di ogni settimana: `ritmo = ceil(rimanenti / giorniStudioRimasti)`, al massimo
-  1,2 × il ritmo della settimana precedente. Stesso traguardo tutti i giorni della settimana.
-  Prima settimana parziale calcolata dal giorno d'inizio.
-- Traguardo del giorno = `min(ritmo, rimanenti)`; programma finito → nessun traguardo,
+- **Pagine al giorno** (`paginePerGiorno`) = `ceil(rimanenti / (giorni all'esame − ripassoGiorni))`,
+  oggi compreso, con le rimanenti **a inizio giornata**. Si ricalcola ogni giorno (niente ritmo
+  settimanale né tetti): è lo stesso numero in card Oggi e nel Calendario.
+- Traguardo del giorno = pagine al giorno, fissato alla prima apertura; programma finito → nessun traguardo,
   "Hai completato tutto il programma".
-- Residuo che non sta nel ritmo: scivola in silenzio nei giorni di ripasso
-  (traguardo = rimanenti / giorni di ripasso, stesso tono, card "Settimana di ripasso").
-- Pill: con `base` = giorni della settimana di ritmo già trascorsi (oggi escluso) + 1 se il
-  traguardo di oggi è raggiunto: "in anticipo" se fatte nella settimana ≥ ritmo × (base + 1),
-  "in linea" se ≥ ritmo × base. A inizio settimana quindi c'è "Sei in linea".
-  Nessuna pill in ripasso né a programma completo.
+- Pagine rimaste a ripasso iniziato: scivolano in silenzio nei giorni di ripasso
+  (traguardo = rimanenti / giorni all'esame, stesso tono, card "Settimana di ripasso").
 - Esame passato → pacchetto "concluso", proposta del successivo.
 
 ## Vincoli tecnici
@@ -111,8 +111,8 @@ Lingua: tutto in italiano (UI, codice di dominio, commenti, messaggi di commit).
 Tutto lo stato è un unico oggetto JSON in `localStorage` (`archivio.js`, chiave `appunti:prova`):
 `meta {schema, creato}`, `pacchetti {id, versione, dati, stato: in_arrivo|attivo|concluso,
 iniziato}`, `voci {id, pacchetto, giorno, pagine, a?, ora, tipo: aggiunta|correzione}`,
-`giorni {pacchetto, giorno, traguardo, settimana, chiuso, nota}`, `settimane {pacchetto,
-settimana, inizio, ritmo}` (`inizio` = giorno in cui è stato fissato il ritmo),
+`giorni {pacchetto, giorno, traguardo, chiuso, nota}` (nei dati vecchi possono restare
+`giorni[].settimana` e `settimane[]`: ignorati),
 `ricordiVisti {foto[], dediche[]}`, `impostazioni {ultimoPasso}`.
 - Logica in `site/js/stato.js`: funzioni pure su questo oggetto (preparaGiorno,
   aggiungiPagine, correggiPagina, chiudiGiorno, vista).

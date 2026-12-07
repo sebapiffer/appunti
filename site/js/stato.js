@@ -1,7 +1,7 @@
 // Stato dell'app e azioni: funzioni pure sull'oggetto `dati` (vedi CLAUDE.md, "Dati").
 // Nessun DOM, nessuno storage.
-import { chiaveGiorno, lunedi, differenzaGiorni, giorniDellaSettimana } from './giorno.js';
-import { fineStudio, ritmoSettimana, traguardoGiorno, pill } from './ritmo.js';
+import { chiaveGiorno, differenzaGiorni, giorniDellaSettimana, giornoSettimana, aggiungiGiorni, nomeMese } from './giorno.js';
+import { fineStudio, paginePerGiorno, traguardoGiorno } from './ritmo.js';
 import { posizione, progresso, capitoliCompletati, percorso } from './pacchetti.js';
 
 export const SCHEMA = 1;
@@ -9,7 +9,7 @@ export const SCHEMA = 1;
 export function nuovoStato(ora) {
   return {
     meta: { schema: SCHEMA, creato: ora.toISOString() },
-    pacchetti: [], voci: [], giorni: [], settimane: [], ricordiVisti: { foto: [], dediche: [] },
+    pacchetti: [], voci: [], giorni: [], ricordiVisti: { foto: [], dediche: [] },
     impostazioni: { ultimoPasso: 5 },
   };
 }
@@ -50,7 +50,7 @@ export function modificaEsame(dati, id, { nome, esame, ripassoGiorni }) {
 
 export function eliminaEsame(dati, id) {
   dati.pacchetti = dati.pacchetti.filter((p) => p.id !== id);
-  for (const store of ['voci', 'giorni', 'settimane']) {
+  for (const store of ['voci', 'giorni']) {
     dati[store] = dati[store].filter((x) => x.pacchetto !== id);
   }
 }
@@ -86,7 +86,7 @@ const trova = (lista, pacchetto, campo, valore) =>
 
 /**
  * Prepara il giorno alla prima apertura: chiude il pacchetto se l'esame è passato,
- * fissa il ritmo della settimana e il traguardo del giorno (poi non cambiano più).
+ * fissa il traguardo del giorno con le pagine rimaste a inizio giornata (poi non cambia più).
  */
 export function preparaGiorno(dati, ora) {
   const oggi = chiaveGiorno(ora);
@@ -95,22 +95,10 @@ export function preparaGiorno(dati, ora) {
   const { esame, ripassoGiorni = 7 } = p.dati;
   if (oggi > esame) { p.stato = 'concluso'; return; }
 
-  const settimana = lunedi(oggi);
-  const rimanenti = p.dati.pagine.ultima - paginaAttuale(dati, p, oggi);
-  const fine = fineStudio(esame, ripassoGiorni);
-
-  let sett = trova(dati.settimane, p.id, 'settimana', settimana);
-  if (!sett) {
-    const prec = dati.settimane
-      .filter((s) => s.pacchetto === p.id && s.settimana < settimana)
-      .sort((a, b) => b.settimana.localeCompare(a.settimana))[0];
-    sett = { pacchetto: p.id, settimana, inizio: oggi,
-      ritmo: ritmoSettimana({ rimanenti, oggi, fineStudio: fine, ritmoPrecedente: prec?.ritmo ?? null }) };
-    dati.settimane.push(sett);
-  }
   if (!trova(dati.giorni, p.id, 'giorno', oggi)) {
-    dati.giorni.push({ pacchetto: p.id, giorno: oggi, settimana, chiuso: false, nota: '',
-      traguardo: traguardoGiorno({ ritmo: sett.ritmo, rimanenti, oggi, esame, fineStudio: fine }) });
+    const rimanenti = p.dati.pagine.ultima - paginaAttuale(dati, p, oggi);
+    dati.giorni.push({ pacchetto: p.id, giorno: oggi, chiuso: false, nota: '',
+      traguardo: traguardoGiorno({ rimanenti, oggi, esame, ripassoGiorni }) });
   }
 }
 
@@ -157,13 +145,11 @@ export function vista(dati, ora) {
   const attuale = paginaAttuale(dati, p);
   const inizioOggi = paginaAttuale(dati, p, oggi);
   const giorno = trova(dati.giorni, p.id, 'giorno', oggi);
-  const sett = trova(dati.settimane, p.id, 'settimana', lunedi(oggi));
   const traguardo = giorno?.traguardo ?? null;
   const fatteOggi = Math.max(0, attuale - inizioOggi);
   const raggiunto = traguardo != null && fatteOggi >= traguardo;
   const completo = attuale >= pk.pagine.ultima;
   const inRipasso = oggi >= fineStudio(pk.esame, pk.ripassoGiorni ?? 7);
-  const fatteSettimana = sett ? Math.max(0, attuale - paginaAttuale(dati, p, sett.inizio)) : 0;
 
   const prossimaPagina = Math.min(pk.pagine.ultima, Math.max(pk.pagine.prima, attuale + 1));
   const settimana = giorniDellaSettimana(oggi).map((k) => ({
@@ -184,9 +170,33 @@ export function vista(dati, ora) {
     percorso: percorso(pk, attuale),
     qui: posizione(pk, prossimaPagina),
     giorniAllEsame: differenzaGiorni(oggi, pk.esame),
-    pill: completo ? null : pill({ ritmo: sett?.ritmo, fatteSettimana, inRipasso,
-      giorniTrascorsi: sett ? differenzaGiorni(sett.inizio, oggi) : 0, traguardoRaggiunto: raggiunto }),
+    perGiorno: paginePerGiorno({ rimanenti: pk.pagine.ultima - inizioOggi, oggi, esame: pk.esame,
+      ripassoGiorni: pk.ripassoGiorni ?? 7 }),
+    fineStudio: fineStudio(pk.esame, pk.ripassoGiorni ?? 7),
     settimana,
     impostazioni: dati.impostazioni,
   };
+}
+
+/**
+ * Calendario delle pagine fatte: un blocco per mese, dal giorno d'inizio a oggi (il più recente prima).
+ * `fatte` conta solo le pagine aggiunte (le correzioni non sono letture).
+ */
+export function calendario(dati, ora) {
+  const oggi = chiaveGiorno(ora);
+  const p = pacchettoAttivo(dati);
+  if (!p) return [];
+  const fatte = new Map();
+  for (const v of dati.voci) {
+    if (v.pacchetto === p.id && v.tipo === 'aggiunta') fatte.set(v.giorno, (fatte.get(v.giorno) ?? 0) + v.pagine);
+  }
+  const primoLetto = [...fatte.keys()].sort()[0];
+  const inizio = [p.iniziato ?? oggi, primoLetto ?? oggi].sort()[0];
+  const mesi = [];
+  for (let k = `${inizio.slice(0, 7)}-01`; k <= oggi; k = aggiungiGiorni(k, 1)) {
+    if (k.endsWith('-01')) mesi.push({ titolo: nomeMese(k), vuoti: giornoSettimana(k), giorni: [] });
+    mesi.at(-1).giorni.push({ giorno: k, numero: Number(k.slice(8)), fatte: fatte.get(k) ?? 0,
+      oggi: k === oggi, prima: k < inizio });
+  }
+  return mesi.reverse();
 }

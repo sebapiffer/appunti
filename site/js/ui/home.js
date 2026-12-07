@@ -30,16 +30,11 @@ export default function home(app) {
 const puoAggiungere = (v) => v.rimanenti > 0 && !v.giornoEsame;
 
 function cima(app, v) {
-  // La pill compare con una piccola molla solo quando cambia, non a ogni ritorno in home.
-  const pillNuova = app.ultimaPill !== undefined && app.ultimaPill !== v.pill;
-  app.ultimaPill = v.pill;
   return h('section', { class: 'cima' },
     anello(app, v.progresso, v.completo),
     h('h1', { class: 'nome' }, v.pacchetto.nome),
     h('p', { class: 'tenue' },
-      `${v.capitoliFatti} ${v.capitoliFatti === 1 ? 'capitolo' : 'capitoli'} su ${v.capitoliTotali}`),
-    v.pill ? h('span', { class: pillNuova ? 'pill nuova' : 'pill' }, icona('cuore', { piena: true }),
-      v.pill === 'anticipo' ? 'Sei in anticipo' : 'Sei in linea') : null);
+      `${v.capitoliFatti} ${v.capitoliFatti === 1 ? 'capitolo' : 'capitoli'} su ${v.capitoliTotali}`));
 }
 
 /**

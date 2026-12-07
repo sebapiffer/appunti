@@ -47,12 +47,12 @@ test('il pacchetto d\'esempio è valido', () => {
   assert.deepEqual(valida(pacchettoEsempio('2026-12-07')), []);
 });
 
-test('home: nome, capitoli, pill, percorso', () => {
+test('home: nome, capitoli, percorso, niente pill', () => {
   const app = finta();
   const t = testo(home(app));
   assert.match(t, /Esame di prova/);
   assert.match(t, /0 capitoli su 8/);
-  assert.match(t, /Sei in linea/);
+  assert.doesNotMatch(t, /Sei in/);
   assert.match(t, /1\. Nozione/);
 });
 
@@ -172,4 +172,16 @@ test('fine giornata senza ricordi: in home la frase sul fatto', () => {
   const casa = home(app);
   assert.match(testo(casa), /anche le pause fanno parte dello studio/);
   assert.equal(casa.trova('Chiudi per oggi'), undefined);
+});
+
+test('calendario: da Impostazioni, pagine al giorno e pagine fatte', async () => {
+  const { default: calendario } = await import('../site/js/ui/calendario.js');
+  const app = finta();
+  impostazioni(app).trova('Calendario').clic();
+  assert.equal(app.andato, 'calendario');
+  app.cambia((d, o) => { d.voci.push({ id: 'x', pacchetto: 'esempio', giorno: '2026-12-07', pagine: 12, ora: o.toISOString(), tipo: 'aggiunta' }); });
+  const t = testo(calendario(app));
+  assert.match(t, /pagine al giorno da oggi/);
+  assert.match(t, /dicembre 2026/);
+  assert.match(t, /12/);
 });

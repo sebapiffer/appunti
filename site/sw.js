@@ -24,6 +24,7 @@ const FILE = [
   'js/titoli.js',
   'js/ui/benvenuta.js',
   'js/ui/blocco.js',
+  'js/ui/calendario.js',
   'js/ui/dom.js',
   'js/ui/esami.js',
   'js/ui/fine-giornata.js',

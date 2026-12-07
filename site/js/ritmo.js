@@ -1,47 +1,30 @@
 // Algoritmo del ritmo: puro, senza DOM. Vedi CLAUDE.md, "Algoritmo del ritmo".
 import { aggiungiGiorni, differenzaGiorni } from './giorno.js';
 
-export const AUMENTO_MASSIMO = 1.2;
-
 /** Primo giorno di ripasso (i giorni di studio finiscono il giorno prima). */
 export function fineStudio(esame, ripassoGiorni = 7) {
   return aggiungiGiorni(esame, -ripassoGiorni);
 }
 
 /**
- * Ritmo della settimana, calcolato alla prima apertura della settimana.
+ * Pagine al giorno da oggi: pagine rimaste ÷ (giorni all'esame − giorni di ripasso), oggi compreso.
  * null se non restano giorni di studio o pagine.
  */
-export function ritmoSettimana({ rimanenti, oggi, fineStudio, ritmoPrecedente = null }) {
-  const giorni = differenzaGiorni(oggi, fineStudio);
+export function paginePerGiorno({ rimanenti, oggi, esame, ripassoGiorni = 7 }) {
+  const giorni = differenzaGiorni(oggi, fineStudio(esame, ripassoGiorni));
   if (giorni <= 0 || rimanenti <= 0) return null;
-  let ritmo = Math.ceil(rimanenti / giorni);
-  if (ritmoPrecedente) ritmo = Math.min(ritmo, Math.ceil(ritmoPrecedente * AUMENTO_MASSIMO));
-  return Math.max(1, ritmo);
+  return Math.ceil(rimanenti / giorni);
 }
 
 /**
- * Traguardo del giorno, fissato alla prima apertura del giorno.
+ * Traguardo del giorno, fissato alla prima apertura del giorno (con le pagine rimaste a inizio giornata).
  * null: programma completo, giorno d'esame o esame passato.
  */
-export function traguardoGiorno({ ritmo, rimanenti, oggi, esame, fineStudio }) {
+export function traguardoGiorno({ rimanenti, oggi, esame, ripassoGiorni = 7 }) {
   if (rimanenti <= 0 || oggi >= esame) return null;
-  if (oggi >= fineStudio) {
+  if (oggi >= fineStudio(esame, ripassoGiorni)) {
     // Ripasso: l'eventuale residuo si distribuisce sui giorni rimasti, in silenzio.
     return Math.ceil(rimanenti / differenzaGiorni(oggi, esame));
   }
-  return ritmo ? Math.min(ritmo, rimanenti) : null;
-}
-
-/**
- * Pill della settimana: 'anticipo' | 'linea' | null (sotto soglia nessuna pill).
- * `giorniTrascorsi`: giorni della settimana di ritmo già passati, oggi escluso.
- * Oggi conta solo quando il traguardo è raggiunto.
- */
-export function pill({ ritmo, fatteSettimana, giorniTrascorsi, traguardoRaggiunto, inRipasso }) {
-  if (!ritmo || inRipasso) return null;
-  const base = giorniTrascorsi + (traguardoRaggiunto ? 1 : 0);
-  if (fatteSettimana >= ritmo * (base + 1)) return 'anticipo';
-  if (fatteSettimana >= ritmo * base) return 'linea';
-  return null;
+  return paginePerGiorno({ rimanenti, oggi, esame, ripassoGiorni });
 }

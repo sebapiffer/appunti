@@ -169,12 +169,6 @@ button { font: inherit; color: inherit; touch-action: manipulation; }
 .anello .centro small { display: block; font: 13px system-ui, sans-serif; color: var(--tenue); margin-top: -2px; }
 .anello .centro .icona { width: 44px; height: 44px; color: var(--accento); }
 
-.pill {
-  display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 4px 14px;
-  border-radius: 999px; background: var(--accento-chiaro); color: var(--accento-testo);
-  font-size: 15px; font-weight: 600;
-}
-.pill.nuova { animation: sboccia .6s .35s var(--molla) both; }
 @keyframes sboccia { from { opacity: 0; transform: scale(.88); } }
 
 /* Card Oggi */
@@ -190,7 +184,7 @@ button { font: inherit; color: inherit; touch-action: manipulation; }
 .oggi .dettaglio .cambio { display: inline-flex; animation: affiora-piano .35s var(--facile) both; }
 @keyframes affiora-piano { from { opacity: 0; transform: translateY(3px); } }
 .raggiunto { display: inline-flex; align-items: center; gap: 6px; color: var(--accento-testo); font-weight: 600; font-size: 15px; }
-.raggiunto .icona, .pill .icona { width: 16px; height: 16px; }
+.raggiunto .icona { width: 16px; height: 16px; }
 
 /* Percorso per capitoli */
 .percorso { list-style: none; margin: 0; padding: 4px 0 0; }
@@ -359,3 +353,20 @@ input[type="number"] { min-height: 56px; }
 .frase-sera .battito .icona { width: 30px; height: 30px; }
 .frase-sera .dedica { font-size: 24px; animation: affiora 1.2s 1s var(--lenta) both; }
 .serata .bottone.leggero { width: auto; align-self: center; }
+
+/* Calendario delle pagine (da Impostazioni) */
+.ritmo { text-align: center; display: flex; flex-direction: column; gap: 6px; }
+.ritmo .grande { font-family: var(--serif); font-size: 26px; line-height: 1.25; }
+.mese { display: flex; flex-direction: column; gap: 12px; }
+.mese h2 { font-size: 19px; text-transform: capitalize; }
+.griglia { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
+.griglia .iniziale { font-size: 13px; color: var(--tenue); padding-bottom: 2px; }
+.griglia .cella { min-height: 52px; border-radius: 14px; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 1px; font-size: 13px; color: var(--tenue);
+  font-variant-numeric: tabular-nums; }
+.griglia .cella.prima { opacity: .45; }
+.griglia .cella.letto { background: var(--accento-chiaro); color: var(--accento-testo); }
+.griglia .cella.letto strong { font-size: 16px; font-weight: 600; display: inline-flex; align-items: center; gap: 2px; }
+.griglia .cella.letto .icona { width: 11px; height: 11px; }
+.griglia .cella.oggi { box-shadow: inset 0 0 0 1.5px var(--accento); color: var(--inchiostro); }
+.griglia .cella.letto { animation: sboccia .6s var(--molla) both; }

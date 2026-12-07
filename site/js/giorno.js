@@ -54,3 +54,9 @@ export function dataEstesa(k) {
   const [a, m, g] = k.split('-').map(Number);
   return `${g} ${MESI[m - 1]} ${a}`;
 }
+
+/** "dicembre 2026" */
+export function nomeMese(k) {
+  const [a, m] = k.split('-').map(Number);
+  return `${MESI[m - 1]} ${a}`;
+}
