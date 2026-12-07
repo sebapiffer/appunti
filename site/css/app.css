@@ -16,8 +16,22 @@
   --ombra: 0 1px 2px rgb(120 60 60 / 6%), 0 8px 24px rgb(170 90 90 / 8%);
   --raggio: 24px;
   --serif: ui-serif, "New York", Georgia, serif;
-  --morbido: cubic-bezier(.3, .7, .2, 1);
+  /* Movimento: poche curve, sempre le stesse.
+     --facile: la curva dei pannelli di iOS (parte decisa, si posa piano).
+     --lenta: uscita molto morbida, per ciò che si riempie (anello, barra, foto).
+     --molla: una molla appena smorzata, per ciò che si tocca; dove linear() manca resta --facile. */
+  --facile: cubic-bezier(.32, .72, 0, 1);
+  --lenta: cubic-bezier(.22, 1, .36, 1);
+  --molla: var(--facile);
+  --pressione: .12s;
   color-scheme: light dark;
+}
+
+@supports (transition-timing-function: linear(0, 1)) {
+  :root {
+    --molla: linear(0, .1, .309, .533, .724, .866, .958, 1.01, 1.033, 1.038, 1.034, 1.026, 1.017,
+      1.01, 1.005, 1.001, 1);
+  }
 }
 
 @media (prefers-color-scheme: dark) {
@@ -48,6 +62,7 @@ body {
   color: var(--inchiostro);
   font: 17px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
   -webkit-tap-highlight-color: transparent;
+  -webkit-font-smoothing: antialiased;
 }
 
 #app {
@@ -57,9 +72,33 @@ body {
   padding: calc(env(safe-area-inset-top) + 12px) 20px calc(env(safe-area-inset-bottom) + 28px);
 }
 
-.schermata { display: flex; flex-direction: column; gap: 20px; animation: entra .45s var(--morbido); }
+/* Entrata: i blocchi affiorano uno dopo l'altro, la testata resta ferma. */
+.schermata { display: flex; flex-direction: column; gap: 20px; }
+.schermata > :not(.testata, .puntini) { animation: affiora .7s var(--facile) both; }
+.schermata > :nth-child(2) { animation-delay: .04s; }
+.schermata > :nth-child(3) { animation-delay: .08s; }
+.schermata > :nth-child(4) { animation-delay: .12s; }
+.schermata > :nth-child(5) { animation-delay: .16s; }
+.schermata > :nth-child(n + 6) { animation-delay: .2s; }
+@keyframes affiora { from { opacity: 0; transform: translateY(10px); } }
 
-@keyframes entra { from { opacity: 0; transform: translateY(6px); } }
+/* Passaggio tra schermate (View Transitions, dove ci sono): si muove solo il contenuto,
+   lo sfondo resta fermo. Scendendo la nuova entra da destra, risalendo da sinistra. */
+#app { view-transition-name: pagina; }
+html[data-passaggio] .schermata > * { animation: none; }
+::view-transition-group(pagina) { animation: none; }
+::view-transition-old(pagina) { animation: svanisce .22s cubic-bezier(.32, .72, 0, 1) both; }
+::view-transition-new(pagina) { animation: compare .5s cubic-bezier(.32, .72, 0, 1) both; }
+html[data-passaggio="avanti"]::view-transition-old(pagina) { animation: esce-a-sinistra .4s cubic-bezier(.32, .72, 0, 1) both; }
+html[data-passaggio="avanti"]::view-transition-new(pagina) { animation: entra-da-destra .5s cubic-bezier(.32, .72, 0, 1) both; }
+html[data-passaggio="ritorno"]::view-transition-old(pagina) { animation: esce-a-destra .4s cubic-bezier(.32, .72, 0, 1) both; }
+html[data-passaggio="ritorno"]::view-transition-new(pagina) { animation: entra-da-sinistra .5s cubic-bezier(.32, .72, 0, 1) both; }
+@keyframes svanisce { to { opacity: 0; } }
+@keyframes compare { from { opacity: 0; } }
+@keyframes entra-da-destra { from { opacity: 0; transform: translateX(28px); } }
+@keyframes entra-da-sinistra { from { opacity: 0; transform: translateX(-28px); } }
+@keyframes esce-a-sinistra { to { opacity: 0; transform: translateX(-14px); } }
+@keyframes esce-a-destra { to { opacity: 0; transform: translateX(14px); } }
 
 h1, h2, h3 { font-family: var(--serif); font-weight: 600; margin: 0; letter-spacing: -.01em; }
 p { margin: 0; }
@@ -68,17 +107,26 @@ p { margin: 0; }
 .testata { display: flex; align-items: center; justify-content: space-between; min-height: 48px; }
 .testata .marchio { font-family: var(--serif); font-size: 19px; color: var(--tenue); }
 .testata .titolo { font-family: var(--serif); font-size: 19px; }
-.testata .gruppo { display: flex; gap: 4px; }
 
-/* Bottoni */
+/* Bottoni. Pressione alla Apple: si abbassano subito, al rilascio tornano con la molla. */
 button { font: inherit; color: inherit; touch-action: manipulation; }
+
+.tondo, .bottone, .passo, .scorciatoie button, .card.oggi, .tessera {
+  transition: transform .5s var(--molla), background-color .3s var(--facile), opacity .3s var(--facile),
+    box-shadow .3s var(--facile), color .3s var(--facile);
+}
+:is(.tondo, .bottone, .passo, .scorciatoie button):active:not(:disabled, .finto) {
+  transform: scale(.97); transition-duration: var(--pressione);
+}
+:is(.tondo, .passo):active:not(:disabled, .finto) { transform: scale(.92); }
+:is(.card.oggi, .tessera):active { transform: scale(.985); transition-duration: var(--pressione); }
 
 .tondo {
   width: 48px; height: 48px; border: 0; border-radius: 50%;
   background: transparent; display: grid; place-items: center; cursor: pointer;
   color: var(--tenue);
 }
-.tondo:active { background: var(--traccia); }
+.tondo:active { background-color: var(--traccia); }
 
 .icona { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.7;
   stroke-linecap: round; stroke-linejoin: round; flex: none; }
@@ -89,9 +137,7 @@ button { font: inherit; color: inherit; touch-action: manipulation; }
   display: inline-flex; align-items: center; justify-content: center; gap: 10px;
   min-height: 56px; width: 100%; border-radius: 18px; border: 0; cursor: pointer;
   font-weight: 600; font-size: 17px; padding: 0 20px;
-  transition: transform .15s var(--morbido), opacity .15s;
 }
-.bottone:active { transform: scale(.98); }
 .bottone.primario { background: var(--bottone); color: var(--su-bottone); }
 .bottone.secondario { background: var(--carta); color: var(--inchiostro); box-shadow: inset 0 0 0 1.5px var(--linea); }
 .bottone:disabled { opacity: .45; }
@@ -117,9 +163,9 @@ button { font: inherit; color: inherit; touch-action: manipulation; }
 .anello .stop-1 { stop-color: var(--pesca); }
 .anello .stop-2 { stop-color: var(--accento); }
 .anello .avanzamento { stroke-linecap: round;
-  transition: stroke-dashoffset 1.1s var(--morbido); }
+  transition: stroke-dashoffset 1.4s var(--lenta); }
 .anello .centro { position: absolute; inset: 0; display: grid; place-items: center;
-  font-family: var(--serif); font-size: 36px; color: var(--inchiostro); }
+  font-family: var(--serif); font-size: 36px; color: var(--inchiostro); font-variant-numeric: tabular-nums; }
 .anello .centro small { display: block; font: 13px system-ui, sans-serif; color: var(--tenue); margin-top: -2px; }
 .anello .centro .icona { width: 44px; height: 44px; color: var(--accento); }
 
@@ -128,6 +174,8 @@ button { font: inherit; color: inherit; touch-action: manipulation; }
   border-radius: 999px; background: var(--accento-chiaro); color: var(--accento-testo);
   font-size: 15px; font-weight: 600;
 }
+.pill.nuova { animation: sboccia .6s .35s var(--molla) both; }
+@keyframes sboccia { from { opacity: 0; transform: scale(.88); } }
 
 /* Card Oggi */
 .oggi { display: flex; flex-direction: column; gap: 10px; text-align: left; width: 100%; border: 0;
@@ -137,8 +185,10 @@ button { font: inherit; color: inherit; touch-action: manipulation; }
 .barra { height: 10px; border-radius: 999px; background: var(--traccia); overflow: hidden; margin-top: 4px; }
 .barra > span { display: block; height: 100%; border-radius: inherit;
   background: linear-gradient(90deg, var(--pesca), var(--accento));
-  transition: width .9s var(--morbido); }
+  transition: width 1.2s var(--lenta); }
 .oggi .dettaglio { font-size: 15px; color: var(--tenue); min-height: 1.45em; }
+.oggi .dettaglio .cambio { display: inline-flex; animation: affiora-piano .35s var(--facile) both; }
+@keyframes affiora-piano { from { opacity: 0; transform: translateY(3px); } }
 .raggiunto { display: inline-flex; align-items: center; gap: 6px; color: var(--accento-testo); font-weight: 600; font-size: 15px; }
 .raggiunto .icona, .pill .icona { width: 16px; height: 16px; }
 
@@ -151,7 +201,6 @@ button { font: inherit; color: inherit; touch-action: manipulation; }
 .percorso li:last-child::before { display: none; }
 .percorso .punto { flex: none; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center;
   border: 2px solid var(--linea); background: var(--carta); position: relative; }
-.percorso .fatto .punto { background: var(--accento); border-color: var(--accento); color: var(--su-bottone); }
 .percorso .fatto .punto { background: var(--accento-chiaro); border-color: var(--accento-chiaro); color: var(--accento); }
 .percorso .fatto .punto .icona { width: 13px; height: 13px; }
 .percorso .corrente .punto { border-color: var(--accento); }
@@ -170,7 +219,7 @@ button { font: inherit; color: inherit; touch-action: manipulation; }
   display: grid; place-items: center;
   touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
 }
-.passo:active { background: var(--traccia); }
+.passo:active:not(:disabled) { background-color: var(--traccia); }
 .passo:disabled { opacity: .35; }
 .passo .icona { width: 28px; height: 28px; }
 .sotto-numero { text-align: center; color: var(--tenue); }
@@ -192,12 +241,20 @@ textarea, input[type="number"] {
   border-radius: 16px; padding: 14px 16px; width: 100%;
 }
 textarea { min-height: 110px; resize: vertical; }
-textarea:focus, input:focus { outline: 2px solid var(--accento); outline-offset: 1px; border-color: transparent; }
+textarea, input { transition: border-color .25s var(--facile), box-shadow .25s var(--facile); }
+textarea:focus, input:focus { outline: none; border-color: var(--accento); box-shadow: 0 0 0 4px var(--accento-chiaro); }
 
 .calendario { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; text-align: center; }
 .calendario .giorno { display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: 14px; color: var(--tenue); }
 .calendario .segno { width: 28px; height: 28px; border-radius: 50%; background: var(--traccia); opacity: .55; }
-.calendario .letto .segno { background: linear-gradient(135deg, var(--pesca), var(--accento)); opacity: 1; }
+.calendario .letto .segno { background: linear-gradient(135deg, var(--pesca), var(--accento)); opacity: 1;
+  animation: sboccia .6s var(--molla) both; }
+.calendario .giorno:nth-child(2) .segno { animation-delay: .04s; }
+.calendario .giorno:nth-child(3) .segno { animation-delay: .08s; }
+.calendario .giorno:nth-child(4) .segno { animation-delay: .12s; }
+.calendario .giorno:nth-child(5) .segno { animation-delay: .16s; }
+.calendario .giorno:nth-child(6) .segno { animation-delay: .2s; }
+.calendario .giorno:nth-child(7) .segno { animation-delay: .24s; }
 .calendario .oggi { color: var(--inchiostro); font-weight: 600; }
 .calendario .oggi .segno { box-shadow: 0 0 0 2px var(--sfondo), 0 0 0 3.5px var(--accento); }
 
@@ -212,6 +269,7 @@ textarea:focus, input:focus { outline: 2px solid var(--accento); outline-offset:
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }
 
 /* Moduli */
@@ -249,7 +307,8 @@ input[type="number"] { min-height: 56px; }
 .cima.vuota { padding: 14vh 0 4vh; }
 
 .benvenuta { min-height: calc(100dvh - 60px); justify-content: center; text-align: center; gap: 28px; }
-.diapositiva { display: flex; flex-direction: column; align-items: center; gap: 14px; animation: entra .5s var(--morbido); }
+.diapositiva { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.diapositiva.scivola { animation: entra-da-destra .6s var(--facile) both; }
 .diapositiva h1 { font-size: 30px; }
 .diapositiva p { font-size: 18px; max-width: 18em; }
 .figura { min-height: 110px; display: grid; place-items: center; width: 100%; }
@@ -258,8 +317,9 @@ input[type="number"] { min-height: 56px; }
 .tondo.finto.grande .icona { width: 32px; height: 32px; }
 
 .puntini { display: flex; justify-content: center; gap: 8px; }
-.puntini span { width: 8px; height: 8px; border-radius: 999px; background: var(--linea); transition: width .3s var(--morbido), background .3s; }
-.puntini .attivo { width: 22px; background: var(--accento); }
+.puntini span { width: 8px; height: 8px; border-radius: 999px; background: var(--linea); }
+.puntini .attivo { width: 22px; background: var(--accento); animation: allunga .5s var(--molla) both; }
+@keyframes allunga { from { width: 8px; background: var(--linea); } }
 
 .passi { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 14px; text-align: left; }
 .passi li { display: flex; align-items: center; gap: 14px; font-size: 17px; }
@@ -269,7 +329,7 @@ input[type="number"] { min-height: 56px; }
 .tessera { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
   min-height: 150px; padding: 16px; text-align: center; border-radius: var(--raggio); cursor: pointer;
   background: var(--carta); box-shadow: inset 0 0 0 1.5px var(--linea); color: var(--tenue);
-  transition: background .25s, color .25s; word-break: break-word; }
+  word-break: break-word; }
 .tessera .icona { width: 34px; height: 34px; }
 .tessera-titolo { font-weight: 600; color: var(--inchiostro); }
 .tessera .tenue { font-size: 13px; }
@@ -280,14 +340,13 @@ input[type="number"] { min-height: 56px; }
   place-items: center; background: linear-gradient(160deg, var(--accento-chiaro), var(--traccia));
   box-shadow: var(--ombra); }
 .cornice img { width: 100%; height: 100%; object-fit: cover; opacity: 0; transform: scale(1.04);
-  filter: blur(8px); transition: opacity 1.4s var(--morbido), transform 2.2s var(--morbido), filter 1.4s var(--morbido); }
+  filter: blur(8px); transition: opacity 1.4s var(--lenta), transform 2.4s var(--lenta), filter 1.4s var(--lenta); }
 .cornice img.pronta { opacity: 1; transform: none; filter: none; }
 .dedica { font-family: var(--serif); font-style: italic; font-size: 22px; line-height: 1.45;
   white-space: pre-line; margin: 4px 8px; color: var(--inchiostro); }
-@keyframes affiora { from { opacity: 0; transform: translateY(6px); } }
 .ricordi .ricordo { display: flex; flex-direction: column; gap: 12px; text-align: center; }
 .ricordi .dedica { font-size: 19px; }
-.battito { animation: battito 1.6s var(--morbido) both; }
+.battito { animation: battito 1.4s var(--facile) both; }
 @keyframes battito { 0% { transform: scale(.6); opacity: 0; } 55% { transform: scale(1.08); opacity: 1; } 100% { transform: none; } }
 .cima.vuota .cornice { margin-bottom: 6px; }
 .ricordi .nome { font-family: var(--serif); font-size: 20px; margin: 0; }
@@ -298,5 +357,5 @@ input[type="number"] { min-height: 56px; }
 .frase-sera { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
 .frase-sera .battito { color: var(--accento); display: grid; animation-delay: .5s; }
 .frase-sera .battito .icona { width: 30px; height: 30px; }
-.frase-sera .dedica { font-size: 24px; animation: affiora 1.2s 1.1s var(--morbido) both; }
+.frase-sera .dedica { font-size: 24px; animation: affiora 1.2s 1s var(--lenta) both; }
 .serata .bottone.leggero { width: auto; align-self: center; }

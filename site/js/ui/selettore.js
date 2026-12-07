@@ -27,9 +27,7 @@ export default function selettore(app) {
     const arrivo = v.attuale + valore;
     const { capitolo, argomento } = posizione(v.pacchetto, arrivo);
     const titolo = h('strong', {}, argomento?.titolo ?? capitolo.titolo);
-    anteprima.replaceChildren(...(v.impostazioni.nascondiNumeri
-      ? ['Arrivi a ', titolo]
-      : [`Arrivi a pagina ${arrivo}, `, titolo]));
+    anteprima.replaceChildren(`Arrivi a pagina ${arrivo}, `, titolo);
     meno.disabled = valore <= 1;
     piu.disabled = valore >= max;
     scorciatoie.forEach((b) => { b.disabled = valore >= max; });

@@ -22,10 +22,13 @@ Lingua: tutto in italiano (UI, codice di dominio, commenti, messaggi di commit).
 - Traguardo del giorno fisso per tutta la giornata (si scrive alla prima apertura).
 - Pill solo "Sei in linea" / "Sei in anticipo"; sotto soglia nessuna pill.
 - Calendario settimanale senza evidenziare i giorni vuoti.
-- Icona occhio che nasconde tutti i numeri (persistente).
 - Palette **affettuosa**: crema rosata, accento rosa antico con sfumatura pesca (anello,
-  barra, calendario), cuori pieni come segno di "fatto"; dark mode da sistema; animazioni
-  morbide (rispettare `prefers-reduced-motion`), target di tocco ≥ 48 px.
+  barra, calendario), cuori pieni come segno di "fatto"; dark mode da sistema; target di tocco ≥ 48 px.
+- **Movimento sottile, stile Apple** (rispettare `prefers-reduced-motion`, anche nel JS): poche curve
+  in `app.css` (`--facile` curva dei pannelli iOS, `--lenta` per ciò che si riempie, `--molla` con
+  `linear()` per ciò che si tocca); pressione = scala subito, rilascio a molla; blocchi che affiorano in
+  cascata (testata ferma); tra schermate View Transitions su `#app` con direzione (avanti da destra,
+  ritorno da sinistra, profondità in `main.js`); anello/barra/percentuale scorrono dal valore precedente.
 - **Testo minimo, niente spiegazioni nell'app**: tutto si spiega una volta nell'accoglienza;
   poi etichette brevi, icone + parola sui bottoni, domande come titoli dei passi.
 
@@ -58,8 +61,8 @@ Lingua: tutto in italiano (UI, codice di dominio, commenti, messaggi di commit).
   Il primo esame diventa quello in corso.
 - **Parola segreta** (`ui/blocco.js`): al primo avvio, prima di tutto il resto.
 - **Accoglienza** (`ui/benvenuta.js`, `#benvenuta`, solo se `impostazioni.benvenuta` non c'è
-  e non ci sono esami): 4 schermate brevi che mostrano copie dei bottoni veri (Pagine lette,
-  Chiudi per oggi, occhio), poi il Nuovo esame. Su iPhone in Safari, prima ancora, la
+  e non ci sono esami): 3 schermate brevi che mostrano copie dei bottoni veri (Pagine lette,
+  Chiudi per oggi), poi il Nuovo esame. Su iPhone in Safari, prima ancora, la
   schermata "aggiungi alla Home" (3 passi con icone, "Continua nel browser" discreto).
 - Ordine all'avvio: [Safari iOS → Home] → parola segreta → accoglienza → nuovo esame → home.
 
@@ -110,7 +113,7 @@ Tutto lo stato è un unico oggetto JSON in `localStorage` (`archivio.js`, chiave
 iniziato}`, `voci {id, pacchetto, giorno, pagine, a?, ora, tipo: aggiunta|correzione}`,
 `giorni {pacchetto, giorno, traguardo, settimana, chiuso, nota}`, `settimane {pacchetto,
 settimana, inizio, ritmo}` (`inizio` = giorno in cui è stato fissato il ritmo),
-`ricordiVisti {foto[], dediche[]}`, `impostazioni {nascondiNumeri, ultimoPasso}`.
+`ricordiVisti {foto[], dediche[]}`, `impostazioni {ultimoPasso}`.
 - Logica in `site/js/stato.js`: funzioni pure su questo oggetto (preparaGiorno,
   aggiungiPagine, correggiPagina, chiudiGiorno, vista).
 - Se in futuro il formato cambia, adattare in silenzio i dati vecchi al caricamento

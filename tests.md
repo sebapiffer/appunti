@@ -10,7 +10,6 @@ Per fingere un altro giorno: aggiungere `?oggi=AAAA-MM-GG` all'indirizzo (solo p
 Indirizzo: `https://sebapiffer.github.io/appunti/` (iPhone, Safari) e browser sul PC.
 - [ ] Home: anello, "Esame di prova", "0 capitoli su 8 completati", pill "Sei in linea", card Oggi con "1. Nozione"
 - [ ] Tocco sulla card Oggi: compaiono i numeri ("Oggi 0 pagine · traguardo N"); secondo tocco li nasconde
-- [ ] Occhio: spariscono percentuale, conteggio capitoli e numeri della card; resta dopo la riapertura
 - [ ] Selettore: parte da 5 (poi dall'ultimo valore usato), − / + / +5 / +10 / +20, anteprima "Arrivi a pagina N, …"
 - [ ] Pressione prolungata su + e −: accelera, nessuna selezione di testo né menu di iOS, nessuno zoom
 - [ ] Dopo "Aggiungi": l'anello scorre morbido fino al nuovo valore; barra del traguardo piena → "Traguardo di oggi raggiunto"
@@ -19,7 +18,19 @@ Indirizzo: `https://sebapiffer.github.io/appunti/` (iPhone, Safari) e browser su
 - [ ] `?oggi=` una settimana dopo: nuovo traguardo; giorni dopo senza pagine → nessuna pill, nessun testo di rimprovero
 - [ ] `?oggi=` negli ultimi 7 giorni prima dell'esame: card "Settimana di ripasso"
 - [ ] Dark mode del telefono: colori caldi leggibili, nessun bianco abbagliante
-- [ ] Riduci movimento (Accessibilità): niente animazioni
+- [ ] Riduci movimento (Accessibilità): niente animazioni (anche la percentuale è subito quella giusta)
+
+## Rifiniture — movimento
+- [ ] Apertura dell'app: i blocchi della home affiorano uno dopo l'altro; anello e barra si riempiono da zero, la percentuale conta insieme all'anello
+- [ ] Home → Pagine lette / Impostazioni: la nuova schermata entra da destra; con la freccia torna da sinistra; lo sfondo resta fermo
+- [ ] Dopo "Aggiungi": anello, percentuale e barra scorrono dal valore di prima al nuovo, senza scatti
+- [ ] Pressione su bottoni, − / +, scorciatoie, card Oggi: si abbassano subito e tornano con una piccola molla (anche su iPhone)
+- [ ] Tocco sulla card Oggi: i numeri compaiono con una dissolvenza breve
+- [ ] Pill: compare con una piccola molla solo quando cambia (non a ogni ritorno in home)
+- [ ] Accoglienza e Nuovo esame: il puntino attivo si allunga; nell'accoglienza la diapositiva scivola, il bottone resta fermo
+- [ ] Campi di testo: al tocco il bordo diventa rosa con un alone morbido
+- [ ] Fine giornata: i cuori del calendario sbocciano uno dopo l'altro
+- [ ] Nessun occhio in home; un vecchio "numeri nascosti" salvato non nasconde più nulla
 - [ ] Ricarica della pagina e riapertura dell'app: i dati restano
 
 ## Fase 5 — app sulla Home e offline
@@ -54,7 +65,6 @@ Indirizzo: `https://sebapiffer.github.io/appunti/` (iPhone, Safari) e browser su
 - [ ] Chiudi per oggi → si torna in home, ma svuotata: al centro anello, nome, capitoli (e pill), poi il cuore batte e affiora la dedica
 - [ ] Home a giornata chiusa: niente card Oggi, percorso né "Chiudi per oggi"; "Pagine lette" solo come link discreto in basso
 - [ ] Senza dediche (o senza rete) al posto della dedica c'è la frase sul fatto ("Per oggi hai fatto la tua parte…")
-- [ ] Con l'occhio chiuso la sera non mostra numeri (cuore nell'anello, niente capitoli)
 - [ ] La dedica resta anche dopo mezzanotte; alle 05:00 torna la card Oggi e la sera dopo arriva un'altra dedica, senza ripetizioni finché non le ha viste tutte
 - [ ] Pagine segnate tra mezzanotte e le 05:00 contano per il giorno prima
 - [ ] Esame concluso (prova con `?oggi=` il giorno dopo la data dell'esame): home "<nome>: fatto." con una foto che affiora; ricaricando resta la stessa

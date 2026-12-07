@@ -10,7 +10,7 @@ export function nuovoStato(ora) {
   return {
     meta: { schema: SCHEMA, creato: ora.toISOString() },
     pacchetti: [], voci: [], giorni: [], settimane: [], ricordiVisti: { foto: [], dediche: [] },
-    impostazioni: { nascondiNumeri: false, ultimoPasso: 5 },
+    impostazioni: { ultimoPasso: 5 },
   };
 }
 

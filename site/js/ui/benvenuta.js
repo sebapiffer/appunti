@@ -11,29 +11,29 @@ const PASSI = [
     titolo: 'Hai letto?', testo: 'Segna quante pagine.' },
   { figura: () => finto('secondario', 'luna', 'Chiudi per oggi'),
     titolo: 'A fine giornata', testo: 'Chiudi i libri. Al resto penso io.' },
-  { figura: () => h('span', { class: 'tondo finto grande', 'aria-hidden': 'true' }, icona('occhio')),
-    titolo: 'Niente numeri?', testo: 'Tocca l\'occhio e spariscono.' },
 ];
 
-/** Prima apertura: quattro schermate brevi, poi il primo esame. */
+/** Prima apertura: tre schermate brevi, poi il primo esame. */
 export default function benvenuta(app) {
   let i = 0;
-  const radice = h('div', { class: 'schermata benvenuta' });
+  // Il bottone resta fermo: cambiano solo la diapositiva (che scivola dentro) e i puntini.
+  const avanti = h('button', { class: 'bottone primario', onclick: () => {
+    if (i < PASSI.length - 1) { i += 1; disegna(); return; }
+    app.cambia((d) => { d.impostazioni.benvenuta = true; }, { senzaRidisegno: true });
+    app.vai('nuovo-esame');
+  } });
+  const diapositiva = h('div');
+  const segni = h('div');
+  const radice = h('div', { class: 'schermata benvenuta' }, diapositiva, segni, avanti);
 
   function disegna() {
     const passo = PASSI[i];
-    const ultimo = i === PASSI.length - 1;
-    radice.replaceChildren(
-      h('div', { class: 'diapositiva' },
-        h('div', { class: 'figura' }, passo.figura()),
-        h('h1', {}, passo.titolo),
-        h('p', { class: 'tenue' }, passo.testo)),
-      puntini(PASSI.length, i),
-      h('button', { class: 'bottone primario', onclick: () => {
-        if (!ultimo) { i += 1; disegna(); return; }
-        app.cambia((d) => { d.impostazioni.benvenuta = true; }, { senzaRidisegno: true });
-        app.vai('nuovo-esame');
-      } }, ultimo ? 'Iniziamo' : 'Avanti'));
+    diapositiva.replaceChildren(h('div', { class: i ? 'diapositiva scivola' : 'diapositiva' },
+      h('div', { class: 'figura' }, passo.figura()),
+      h('h1', {}, passo.titolo),
+      h('p', { class: 'tenue' }, passo.testo)));
+    segni.replaceChildren(puntini(PASSI.length, i));
+    avanti.textContent = i === PASSI.length - 1 ? 'Iniziamo' : 'Avanti';
   }
   disegna();
   return radice;

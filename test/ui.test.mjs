@@ -76,13 +76,6 @@ test('fine giornata senza pagine: testo neutro', () => {
   assert.match(testo(fineGiornata(finta())), /anche le pause fanno parte dello studio/);
 });
 
-test('occhio chiuso: niente numeri in home', () => {
-  const app = finta();
-  app.dati.impostazioni.nascondiNumeri = true;
-  const t = testo(home(app));
-  assert.doesNotMatch(t, /\d+ capitoli|%/);
-});
-
 test('impostazioni: correzione della pagina', () => {
   const app = finta();
   const i = impostazioni(app);
@@ -126,13 +119,14 @@ test('parola segreta: schermata', async () => {
   assert.ok(blocco({ entra: async () => true }).trova('Entra'));
 });
 
-test('accoglienza: quattro passi, poi il nuovo esame', async () => {
+test('accoglienza: tre passi, poi il nuovo esame', async () => {
   const { default: benvenuta } = await import('../site/js/ui/benvenuta.js');
   const app = finta();
   const b = benvenuta(app);
   assert.match(testo(b), /Benvenuta/);
-  for (let i = 0; i < 3; i++) b.trova('Avanti').clic();
-  assert.match(testo(b), /occhio/);
+  for (let i = 0; i < 2; i++) b.trova('Avanti').clic();
+  assert.match(testo(b), /A fine giornata/);
+  assert.doesNotMatch(testo(b), /occhio/);
   b.trova('Iniziamo').clic();
   assert.equal(app.dati.impostazioni.benvenuta, true);
   assert.equal(app.andato, 'nuovo-esame');

@@ -73,13 +73,34 @@ const app = {
   },
 };
 
+// Profondità delle schermate: scendendo la nuova entra da destra, risalendo da sinistra.
+const PROFONDITA = { '': 0, benvenuta: 0, aggiungi: 1, fine: 1, impostazioni: 1, esami: 2, ricordi: 2,
+  'nuovo-esame': 3 };
+const movimentoRidotto = matchMedia('(prefers-reduced-motion: reduce)');
+let mostrata = null;
+
 function mostra() {
   preparaGiorno(app.dati, ora());
   salva(app.dati);
   app.giornoMostrato = chiaveGiorno(ora());
-  const schermata = SCHERMATE[location.hash.slice(1)] ?? home;
-  radice.replaceChildren(schermata(app));
-  window.scrollTo(0, 0);
+  const nome = Object.hasOwn(SCHERMATE, location.hash.slice(1)) ? location.hash.slice(1) : '';
+  const disegna = () => {
+    radice.replaceChildren(SCHERMATE[nome](app));
+    window.scrollTo(0, 0);
+  };
+  const prima = mostrata;
+  mostrata = nome;
+  // Primo disegno, o browser senza View Transitions: la schermata affiora da sola (CSS).
+  if (prima === null || !document.startViewTransition || movimentoRidotto.matches) return disegna();
+
+  const verso = PROFONDITA[nome] > PROFONDITA[prima] ? 'avanti'
+    : PROFONDITA[nome] < PROFONDITA[prima] ? 'ritorno' : 'stessa';
+  const html = document.documentElement;
+  html.dataset.passaggio = verso;
+  const passaggio = document.startViewTransition(disegna);
+  passaggio.finished.finally(() => {
+    if (html.dataset.passaggio === verso) delete html.dataset.passaggio;
+  });
 }
 
 // --- Parola segreta: chiesta una volta, poi si ricorda la chiave. ---
@@ -152,6 +173,9 @@ async function avvia() {
   });
   mostra();
 }
+
+// Su iOS lo stato :active (la pressione dei bottoni) si vede solo con un ascoltatore di tocco.
+document.addEventListener('touchstart', () => {}, { passive: true });
 
 avvia();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

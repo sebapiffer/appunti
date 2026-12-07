@@ -6,11 +6,7 @@ import { scegliRicordo } from '../ricordi.js';
 export function messaggioFine(v) {
   if (v.completo) return 'Hai completato tutto il programma.';
   if (v.raggiunto) return 'Per oggi hai fatto la tua parte. Puoi chiudere i libri.';
-  if (v.fatteOggi > 0) {
-    return v.impostazioni.nascondiNumeri
-      ? 'Oggi hai portato avanti lo studio.'
-      : `Oggi hai letto ${plurale(v.fatteOggi, 'pagina', 'pagine')}.`;
-  }
+  if (v.fatteOggi > 0) return `Oggi hai letto ${plurale(v.fatteOggi, 'pagina', 'pagine')}.`;
   return 'Oggi nessuna pagina nuova: anche le pause fanno parte dello studio.';
 }
 
