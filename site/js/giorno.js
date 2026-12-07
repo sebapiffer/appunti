@@ -1,7 +1,7 @@
-// Giorni come chiavi "AAAA-MM-GG". Il giorno cambia alle 04:00 locali.
+// Giorni come chiavi "AAAA-MM-GG". Il giorno cambia alle 05:00 locali (si studia anche dopo mezzanotte).
 // L'aritmetica sulle chiavi usa UTC, così l'ora legale non sposta nulla.
 
-const ORA_CAMBIO = 4;
+export const ORA_CAMBIO = 5;
 
 const due = (n) => String(n).padStart(2, '0');
 
@@ -24,7 +24,7 @@ export function differenzaGiorni(da, a) {
   return Math.round((daChiave(a) - daChiave(da)) / 86400000);
 }
 
-/** Chiave del giorno di studio per un istante (prima delle 04:00 conta il giorno prima). */
+/** Chiave del giorno di studio per un istante (prima delle 05:00 conta il giorno prima). */
 export function chiaveGiorno(ora) {
   const k = `${ora.getFullYear()}-${due(ora.getMonth() + 1)}-${due(ora.getDate())}`;
   return ora.getHours() < ORA_CAMBIO ? aggiungiGiorni(k, -1) : k;

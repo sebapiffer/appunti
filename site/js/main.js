@@ -1,7 +1,7 @@
 // Avvio: parola segreta, schermate (hash) e collegamento tra stato e salvataggio.
 import { carica, salva } from './archivio.js';
 import { nuovoStato, aggiungiPacchetto, attivaPacchetto, preparaGiorno, vista } from './stato.js';
-import { chiaveGiorno } from './giorno.js';
+import { chiaveGiorno, ORA_CAMBIO } from './giorno.js';
 import { pacchettoEsempio } from './esempio.js';
 import { chiaveDaParola, decifra, esportaChiave, importaChiave } from './cripto.js';
 import home from './ui/home.js';
@@ -29,7 +29,7 @@ function ora() {
   const adesso = new Date();
   if (!/^\d{4}-\d{2}-\d{2}$/.test(dataProva ?? '')) return adesso;
   const [a, m, g] = dataProva.split('-').map(Number);
-  return new Date(a, m - 1, g, Math.max(adesso.getHours(), 4), adesso.getMinutes());
+  return new Date(a, m - 1, g, Math.max(adesso.getHours(), ORA_CAMBIO), adesso.getMinutes());
 }
 
 function datiIniziali() {
@@ -146,7 +146,7 @@ async function avvia() {
     history.replaceState(null, '', '#benvenuta');
   }
   window.addEventListener('hashchange', mostra);
-  // Al ritorno nell'app ridisegna solo se nel frattempo è cambiato il giorno (dopo le 04:00).
+  // Al ritorno nell'app ridisegna solo se nel frattempo è cambiato il giorno (dopo le 05:00).
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible' && chiaveGiorno(ora()) !== app.giornoMostrato) mostra();
   });

@@ -2,10 +2,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chiaveGiorno, lunedi, aggiungiGiorni, differenzaGiorni, giornoSettimana } from '../site/js/giorno.js';
 
-test('il giorno cambia alle 04:00', () => {
-  assert.equal(chiaveGiorno(new Date(2026, 11, 7, 3, 59)), '2026-12-06');
-  assert.equal(chiaveGiorno(new Date(2026, 11, 7, 4, 0)), '2026-12-07');
-  assert.equal(chiaveGiorno(new Date(2027, 0, 1, 1, 0)), '2026-12-31');
+test('il giorno cambia alle 05:00', () => {
+  assert.equal(chiaveGiorno(new Date(2026, 11, 7, 4, 59)), '2026-12-06');
+  assert.equal(chiaveGiorno(new Date(2026, 11, 7, 5, 0)), '2026-12-07');
+  assert.equal(chiaveGiorno(new Date(2027, 0, 1, 4, 30)), '2026-12-31');
 });
 
 test('settimana lunedì–domenica', () => {

@@ -149,7 +149,10 @@ test('fine giornata: chiudere mostra il ricordo della sera, poi album', async ()
   const s = fineGiornata(app); // giornata chiusa: la sera
   assert.match(testo(s), /Sono fiero di te/);
   assert.ok(s.trova('A domani'));
-  assert.ok(home(app).trova('La dedica di oggi'));
+  const casa = home(app); // la dedica resta in home, al posto della card Oggi
+  assert.match(testo(casa), /Sono fiero di te/);
+  assert.equal(casa.trova('Chiudi per oggi'), undefined);
+  assert.ok(casa.trova('Pagine lette'));
   impostazioni(app).trova('Ricordi').clic();
   assert.equal(app.andato, 'ricordi');
   assert.match(testo(ricordi(app)), /Sono fiero di te/);

@@ -32,8 +32,9 @@ Lingua: tutto in italiano (UI, codice di dominio, commenti, messaggi di commit).
 ## Schermate
 - **Home**: anello di progresso verso l'esame, "N capitoli su M completati", pill,
   card "Oggi" (argomento corrente + barra del traguardo; numeri solo al tocco), percorso
-  per capitoli, "Aggiungi pagine", "Chiudi per oggi" (sempre disponibile; a giornata chiusa
-  diventa "La dedica di oggi").
+  per capitoli, "Aggiungi pagine", "Chiudi per oggi" (sempre disponibile). A giornata chiusa
+  la card Oggi lascia il posto alla **dedica della sera** (resta fino alle 05:00) e "Chiudi per
+  oggi" sparisce; "Pagine lette" resta.
 - **Selettore**: numero grande, − / +, scorciatoie +5 / +10 / +20, pressione prolungata
   che accelera (pointer events, niente selezione/menu iOS), valore iniziale = ultimo usato,
   anteprima "Arrivi a pagina N, <argomento>".
@@ -68,7 +69,7 @@ Lingua: tutto in italiano (UI, codice di dominio, commenti, messaggi di commit).
 - **Un esame attivo alla volta**; gli altri pacchetti restano "in arrivo".
 - La pagina attuale = `prima − 1 + somma delle voci`; la correzione è una voce che porta
   a un valore assoluto.
-- Giorno con cambio alle **04:00** locali; settimana lunedì–domenica.
+- Giorno con cambio alle **05:00** locali (studia spesso oltre mezzanotte); settimana lunedì–domenica.
 
 ## Algoritmo del ritmo (`site/js/ritmo.js`, puro, senza DOM)
 - Pagine costanti al giorno, **nessun giorno di riposo fisso**.

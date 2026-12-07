@@ -17,13 +17,14 @@ export default function home(app) {
       v.pill ? h('span', { class: 'pill' }, icona('cuore', { piena: true }),
         v.pill === 'anticipo' ? 'Sei in anticipo' : 'Sei in linea') : null,
     ),
-    cardOggi(v, nascondi),
+    // Giornata chiusa: al posto della card Oggi, la dedica della sera.
+    v.chiuso && v.ricordo?.dedica ? cardDedica(v.ricordo.dedica) : cardOggi(v, nascondi),
     h('div', { class: 'azioni' },
       v.rimanenti > 0 && !v.giornoEsame
         ? h('button', { class: 'bottone primario', onclick: () => app.vai('aggiungi') }, icona('piu'), 'Pagine lette')
         : null,
-      v.chiuso && v.ricordo
-        ? h('button', { class: 'bottone secondario', onclick: () => app.vai('fine') }, icona('cuore'), 'La dedica di oggi')
+      v.chiuso && v.ricordo?.dedica
+        ? null
         : h('button', { class: 'bottone secondario', onclick: () => app.vai('fine') }, icona('luna'), 'Chiudi per oggi'),
     ),
     h('section', { class: 'card' },
@@ -70,6 +71,12 @@ function anello(app, progresso, completo, nascondi) {
       svg('circle', { class: 'fondo', cx: 86, cy: 86, r: RAGGIO }), arco),
     h('div', { class: 'centro' },
       completo || nascondi ? icona('cuore', { piena: true }) : `${percento}%`));
+}
+
+function cardDedica(dedica) {
+  return h('section', { class: 'card dedica-oggi' },
+    icona('cuore', { piena: true }),
+    h('p', { class: 'dedica' }, dedica));
 }
 
 function cardOggi(v, nascondi) {
